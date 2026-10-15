@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>桃園市大園區溪海國民小學教師專業成長觀課表單 V3.2</title>
+    <title>桃園市大園區溪海國民小學教師專業成長觀課表單 V3.3 Pro</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -116,7 +116,7 @@
         <div class="bg-white dark:bg-slate-800 p-5 md:p-8 rounded-2xl shadow-sm border-l-[12px] border-[#1b4332] dark:border-[#52b788] flex flex-col md:flex-row justify-between items-start md:items-center gap-5 relative">
             <div>
                 <div class="flex items-center gap-3 mb-1">
-                    <h1 class="text-2xl md:text-3xl font-black text-[#1b4332] dark:text-[#52b788] tracking-tight">教師專業成長觀課表單 <span class="text-xs bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full">V3.2 Pro</span></h1>
+                    <h1 class="text-2xl md:text-3xl font-black text-[#1b4332] dark:text-[#52b788] tracking-tight">教師專業成長觀課表單 <span class="text-xs bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full">V3.3 Pro</span></h1>
                     <span id="obs-code" class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-md text-xs font-mono font-bold tracking-wider border border-slate-200 dark:border-slate-600">OBS-....</span>
                 </div>
                 <p class="text-slate-500 dark:text-slate-400 text-sm md:text-base font-medium">桃園市大園區溪海國民小學 • 智慧觀課與議課協作系統</p>
@@ -153,14 +153,12 @@
         </div>
     </nav>
     
-    <!-- 觀課進度條 -->
     <div class="max-w-6xl mx-auto progress-container no-print">
         <div id="obs-progress" class="progress-bar" style="width: 0%;"></div>
     </div>
 
     <main class="max-w-6xl mx-auto pb-20">
         
-        <!-- 一、說課 -->
         <section id="sec-pre" class="section-card active bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
             <div class="flex items-center justify-between mb-8 border-b dark:border-slate-700 pb-4">
                 <div class="flex items-center gap-3">
@@ -211,7 +209,6 @@
             </div>
         </section>
 
-        <!-- 二、觀課 -->
         <section id="sec-obs" class="section-card bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
             <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-6 border-b dark:border-slate-700 pb-6">
                 <div class="flex items-center gap-3">
@@ -238,33 +235,45 @@
                 </div>
             </div>
 
-            <!-- 語音速記區塊 -->
+            <!-- Gemini AI 智慧語音速記升級區塊 -->
             <div class="mb-10 bg-indigo-50/50 dark:bg-indigo-950/30 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-900/50 no-print">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
                     <div>
                         <h3 class="text-sm font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-2">
-                            🎙️ 語音速記 (AI 智慧辨識)
-                            <span class="ai-badge bg-gradient-to-r from-indigo-500 to-purple-500">Beta</span>
+                            🎙️ Gemini AI 智慧語音與筆記精準分類
+                            <span class="ai-badge bg-gradient-to-r from-indigo-500 to-purple-500">V3.3 Pro</span>
                         </h3>
-                        <p class="text-xs text-indigo-600 dark:text-indigo-400 mt-1">開啟麥克風口述觀課發現，系統將嘗試自動轉譯並分類。</p>
+                        <p class="text-xs text-indigo-600 dark:text-indigo-400 mt-1">您可以點擊麥克風口述或直接在下方草稿輸入觀課記錄，再點擊 AI 智慧解析，系統將自動濾除贅字並精準分類。</p>
                     </div>
-                    <button id="btn-dictate" onclick="toggleDictation()" class="px-5 py-2.5 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-xl text-sm font-bold hover:bg-indigo-50 dark:hover:bg-slate-700 shadow-sm transition-all flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
-                        <span id="dictate-text">開始錄音</span>
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-dictate" onclick="toggleDictation()" class="px-4 py-2.5 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-xl text-sm font-bold hover:bg-indigo-50 dark:hover:bg-slate-700 shadow-sm transition-all flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                            <span id="dictate-text">開始錄音</span>
+                        </button>
+                        <button id="btn-ai-process" onclick="processDictationWithAI()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-md transition-all flex items-center gap-2">
+                            ✨ Gemini AI 智慧解析與分類
+                        </button>
+                    </div>
                 </div>
+
+                <!-- 語音原始草稿區 -->
+                <div class="mb-4">
+                    <label class="block text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase mb-1">語音逐字稿與原始觀察草稿 (可直接編輯或口述)</label>
+                    <textarea id="dict-raw" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-indigo-200 dark:border-indigo-800 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[70px]" placeholder="點擊開始錄音口述，或直接在此輸入隨筆觀察..."></textarea>
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">教學事實紀錄</label>
-                        <textarea id="dict-fact" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="等待語音輸入..."></textarea>
+                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">1. 教學事實紀錄</label>
+                        <textarea id="dict-fact" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="AI 將自動整理教學流程與事實..."></textarea>
                     </div>
                     <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">關鍵語句摘錄</label>
-                        <textarea id="dict-quote" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="等待語音輸入..."></textarea>
+                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">2. 關鍵語句摘錄</label>
+                        <textarea id="dict-quote" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="AI 將自動整理師生關鍵對話..."></textarea>
                     </div>
                     <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">學生亮點</label>
-                        <textarea id="dict-highlight" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="等待語音輸入..."></textarea>
+                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">3. 學生亮點</label>
+                        <textarea id="dict-highlight" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="AI 將自動萃取學生優秀表現..."></textarea>
                     </div>
                 </div>
             </div>
@@ -309,7 +318,6 @@
             </div>
         </section>
 
-        <!-- 三、分析 -->
         <section id="sec-ana" class="section-card bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
             <div class="flex items-center gap-3 mb-8 border-b dark:border-slate-700 pb-4">
                 <div class="w-8 h-8 rounded-full bg-[#1b4332] dark:bg-[#52b788] text-white flex items-center justify-center font-bold">3</div>
@@ -367,7 +375,6 @@
             </div>
         </section>
 
-        <!-- 四、議課 -->
         <section id="sec-post" class="section-card bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
             <div class="flex items-center gap-3 mb-8 border-b dark:border-slate-700 pb-4">
                 <div class="w-8 h-8 rounded-full bg-[#1b4332] dark:bg-[#52b788] text-white flex items-center justify-center font-bold">4</div>
@@ -435,7 +442,7 @@
         </section>
     </main>
 
-    <!-- 自訂 Modal 對話框 (取代 alert/confirm) -->
+    <!-- Modal Dialogs -->
     <div id="custom-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 animate-slideDown">
             <h3 id="modal-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">提示訊息</h3>
@@ -447,16 +454,13 @@
         </div>
     </div>
 
-    <!-- 場次管理 Modal -->
     <div id="records-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 animate-slideDown max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center mb-4 pb-2 border-b dark:border-slate-700">
                 <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">📂 觀課場次管理</h3>
                 <button onclick="closeRecordsModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">×</button>
             </div>
-            <div class="overflow-y-auto flex-1 space-y-3 mb-4 pr-1" id="records-list">
-                <!-- 動態載入歷史場次 -->
-            </div>
+            <div class="overflow-y-auto flex-1 space-y-3 mb-4 pr-1" id="records-list"></div>
             <div class="flex justify-between items-center pt-3 border-t dark:border-slate-700">
                 <button onclick="createNewRecord()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">＋ 建立新觀課場次</button>
                 <button onclick="closeRecordsModal()" class="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">關閉</button>
@@ -469,7 +473,7 @@
             obsCode: '',
             texts: { 
                 teachName: '', obsName: '', className: '', subject: '', date: '', goal: '', focusOther: '', praiseOther: '', inquiryOther: '', aiSummary: '',
-                dictFact: '', dictQuote: '', dictHighlight: ''
+                dictRaw: '', dictFact: '', dictQuote: '', dictHighlight: ''
             },
             focusOptions: [
                 { id: 'f1', label: '四學模式的轉換時機與效果', checked: true },
@@ -582,16 +586,16 @@
 
         function getRecordsIndex() {
             try {
-                return JSON.parse(localStorage.getItem('obsRecordsIndex_v3.2')) || [];
+                return JSON.parse(localStorage.getItem('obsRecordsIndex_v3.3')) || [];
             } catch(e) { return []; }
         }
 
         function saveRecordsIndex(index) {
-            localStorage.setItem('obsRecordsIndex_v3.2', JSON.stringify(index));
+            localStorage.setItem('obsRecordsIndex_v3.3', JSON.stringify(index));
         }
 
         function loadData() {
-            const currentCode = localStorage.getItem('obsCurrentCode_v3.2');
+            const currentCode = localStorage.getItem('obsCurrentCode_v3.3');
             let saved = null;
             if (currentCode) {
                 saved = localStorage.getItem('obsState_' + currentCode);
@@ -599,7 +603,7 @@
             if (!saved) {
                 const index = getRecordsIndex();
                 if (index.length > 0) {
-                    localStorage.setItem('obsCurrentCode_v3.2', index[0]);
+                    localStorage.setItem('obsCurrentCode_v3.3', index[0]);
                     saved = localStorage.getItem('obsState_' + index[0]);
                 }
             }
@@ -618,7 +622,7 @@
         }
 
         function registerCurrentCode(code) {
-            localStorage.setItem('obsCurrentCode_v3.2', code);
+            localStorage.setItem('obsCurrentCode_v3.3', code);
             let index = getRecordsIndex();
             if (!index.includes(code)) {
                 index.unshift(code);
@@ -639,6 +643,7 @@
             document.getElementById('input-inquiry-other').value = state.texts.inquiryOther || '';
             document.getElementById('input-ai-summary').value = state.texts.aiSummary || '';
             
+            document.getElementById('dict-raw').value = state.texts.dictRaw || '';
             document.getElementById('dict-fact').value = state.texts.dictFact || '';
             document.getElementById('dict-quote').value = state.texts.dictQuote || '';
             document.getElementById('dict-highlight').value = state.texts.dictHighlight || '';
@@ -659,6 +664,7 @@
                 state.texts.inquiryOther = document.getElementById('input-inquiry-other').value;
                 state.texts.aiSummary = document.getElementById('input-ai-summary').value;
                 
+                state.texts.dictRaw = document.getElementById('dict-raw').value;
                 state.texts.dictFact = document.getElementById('dict-fact').value;
                 state.texts.dictQuote = document.getElementById('dict-quote').value;
                 state.texts.dictHighlight = document.getElementById('dict-highlight').value;
@@ -698,7 +704,7 @@
             const listContainer = document.getElementById('records-list');
             listContainer.innerHTML = '';
             const index = getRecordsIndex();
-            const currentCode = localStorage.getItem('obsCurrentCode_v3.2');
+            const currentCode = localStorage.getItem('obsCurrentCode_v3.3');
 
             if (index.length === 0) {
                 listContainer.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">尚無歷史觀課場次</p>`;
@@ -733,7 +739,7 @@
         }
 
         function switchRecord(code) {
-            localStorage.setItem('obsCurrentCode_v3.2', code);
+            localStorage.setItem('obsCurrentCode_v3.3', code);
             loadData();
             initApp();
             closeRecordsModal();
@@ -746,7 +752,7 @@
                 index = index.filter(c => c !== code);
                 saveRecordsIndex(index);
                 if (index.length > 0) {
-                    localStorage.setItem('obsCurrentCode_v3.2', index[0]);
+                    localStorage.setItem('obsCurrentCode_v3.3', index[0]);
                     loadData();
                 } else {
                     state = JSON.parse(JSON.stringify(defaultState));
@@ -850,11 +856,16 @@
                     document.getElementById('dictate-text').innerText = "錄音中... (點擊停止)";
                 };
                 recognition.onresult = function(event) {
-                    let finalTranscript = '';
+                    let transcript = '';
                     for (let i = event.resultIndex; i < event.results.length; ++i) {
-                        if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+                        if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
                     }
-                    if (finalTranscript) simulateAIClassification(finalTranscript);
+                    if (transcript) {
+                        const rawBox = document.getElementById('dict-raw');
+                        rawBox.value += (rawBox.value ? ' ' : '') + transcript;
+                        autoResize(rawBox);
+                        saveData();
+                    }
                 };
                 recognition.onerror = function(event) { stopDictation(); };
                 recognition.onend = function() { if (isRecording) stopDictation(); };
@@ -968,22 +979,83 @@
             }
         }
 
-        function simulateAIClassification(text) {
-            const factBox = document.getElementById('dict-fact');
-            const quoteBox = document.getElementById('dict-quote');
-            const highlightBox = document.getElementById('dict-highlight');
-            
-            if (text.includes("說") || text.includes("問")) {
-                quoteBox.value += (quoteBox.value ? '\n- ' : '- ') + text;
-                autoResize(quoteBox);
-            } else if (text.includes("很棒") || text.includes("優秀") || text.includes("創意")) {
-                highlightBox.value += (highlightBox.value ? '\n- ' : '- ') + text;
-                autoResize(highlightBox);
-            } else {
-                factBox.value += (factBox.value ? '\n- ' : '- ') + text;
-                autoResize(factBox);
+        // --- Gemini API 智慧語音筆記分類與潤飾 ---
+        async function processDictationWithAI() {
+            const rawText = document.getElementById('dict-raw').value;
+            if (!rawText.trim()) {
+                showCustomModal("提示", "請先透過語音錄製或直接在草稿區輸入觀課觀察筆記內容。");
+                return;
             }
-            saveData();
+
+            const btn = document.getElementById('btn-ai-process');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-2 inline" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Gemini AI 智慧解析中...`;
+            btn.classList.add('opacity-80', 'pointer-events-none');
+
+            const systemPrompt = "你是一位專業的國小觀課輔導員與教育數據分析師。請將以下教師口述或隨筆的觀課原始筆記進行深度整理，濾除贅字（如「然後」、「就是」），並精確分類為三大類：1. 教學事實 (dictFact)；2. 關鍵語句摘錄 (dictQuote)；3. 學生亮點 (dictHighlight)。請以 JSON 格式回傳。";
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `請整理以下觀課筆記：\n${rawText}` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            dictFact: { type: "STRING", description: "教學活動流程、班級經營與客觀事實紀錄" },
+                            dictQuote: { type: "STRING", description: "師生對話、提問與關鍵語句摘錄" },
+                            dictHighlight: { type: "STRING", description: "學生優異表現、高層次思考或亮點" }
+                        },
+                        propertyOrdering: ["dictFact", "dictQuote", "dictHighlight"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.content?.parts?.[0]?.text) {
+                    const parsed = JSON.parse(candidate.content.parts[0].text);
+                    document.getElementById('dict-fact').value = parsed.dictFact || '';
+                    document.getElementById('dict-quote').value = parsed.dictQuote || '';
+                    document.getElementById('dict-highlight').value = parsed.dictHighlight || '';
+                    
+                    autoResize(document.getElementById('dict-fact'));
+                    autoResize(document.getElementById('dict-quote'));
+                    autoResize(document.getElementById('dict-highlight'));
+                    saveData();
+                    showCustomModal("解析成功", "Gemini AI 已成功將語音筆記智慧分類至對應欄位！");
+                } else {
+                    throw new Error("Invalid response");
+                }
+            } catch (e) {
+                console.error("Gemini API Error:", e);
+                showCustomModal("解析提示", "AI 智慧解析時發生網路連線或回應錯誤，已保留您的原始逐字稿，可手動調整。");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.classList.remove('opacity-80', 'pointer-events-none');
+            }
+        }
+
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            try {
+                const res = await fetch(url, options);
+                if (!res.ok && retries > 0) throw new Error(`HTTP error ${res.status}`);
+                return res;
+            } catch (err) {
+                if (retries > 0) {
+                    await new Promise(r => setTimeout(r, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw err;
+            }
         }
 
         function renderCharts() {
@@ -1140,6 +1212,10 @@
                 if (strengths.length > 0) p1 += `核心亮點：${strengths.join('，且')}。`;
                 if (topEvCount > 0) p1 += `學生在「${topEvidence}」的學習證據表現突出。`;
                 if (highLevelCount >= 3) p1 += `展現高頻次(${highLevelCount}次)高層次思考行為。`;
+
+                if (state.texts.dictHighlight) {
+                    p1 += `\n*(語音亮點補充：${state.texts.dictHighlight.replace(/\n/g, ' ')})*`;
+                }
 
                 let p2 = `【議課探詢建議】\n`;
                 if (maxM === '自' && avgComp < 60) {
