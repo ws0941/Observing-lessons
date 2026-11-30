@@ -1,38 +1,31 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="light">
+<html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>桃園市大園區溪海國民小學教師專業成長觀課表單 V3.3 Pro</title>
+    <title>桃園市大園區溪海國民小學教師專業成長觀課表單 V4.0</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            DEFAULT: '#1b4332',
-                            dark: '#2d6a4f',
-                            light: '#52b788',
-                            bg: '#f8fafc'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- html2pdf.js -->
+    <!-- html2pdf.js 產生實體 PDF 檔案套件 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
         
+        :root {
+            --primary-green: #1b4332;
+            --primary-green-light: #2d6a4f;
+            --bg-surface: #f8fafc;
+        }
+
         body { 
             font-family: 'Noto Sans TC', sans-serif; 
+            background-color: var(--bg-surface); 
+            color: #1e293b; 
+            margin: 0; 
+            transition: background 0.3s;
             -webkit-font-smoothing: antialiased;
         }
 
@@ -40,269 +33,379 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-        .dark ::-webkit-scrollbar-thumb { background: #475569; }
         ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
         .chart-container { position: relative; width: 100%; max-width: 750px; margin: auto; height: 320px; }
         
-        .nav-active { border-bottom: 4px solid #1b4332; color: #1b4332 !important; font-weight: 700; background: linear-gradient(to top, rgba(27,67,50,0.08), transparent); }
-        .dark .nav-active { border-bottom-color: #52b788; color: #52b788 !important; background: linear-gradient(to top, rgba(82,183,136,0.1), transparent); }
+        /* 導覽列頁籤樣式 */
+        .nav-active { 
+            border-bottom: 4px solid var(--primary-green); 
+            color: var(--primary-green) !important; 
+            font-weight: 700; 
+            background: linear-gradient(to top, #f0fdf4, transparent); 
+        }
         
         .section-card { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
-        .section-card.active { display: block; opacity: 1; animation: slideUp 0.4s ease-out; }
+        .section-card.active { display: block; opacity: 1; animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
         
         @keyframes slideUp { 
-            from { opacity: 0; transform: translateY(10px); } 
+            from { opacity: 0; transform: translateY(12px); } 
             to { opacity: 1; transform: translateY(0); } 
         }
 
         @keyframes pulse-ai {
             0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.8; transform: scale(1.05); }
+            50% { opacity: 0.85; transform: scale(1.02); }
         }
 
-        .counter-btn { transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; user-select: none; }
-        .counter-btn:active { transform: scale(0.92); opacity: 0.8; }
+        /* 計數按鈕微互動 */
+        .counter-btn { transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; user-select: none; }
+        .counter-btn:active { transform: scale(0.92); opacity: 0.85; }
         
-        .mode-label { cursor: pointer; transition: 0.2s; border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px; font-size: 0.75rem; background: white; text-align: center; display: block; }
-        .dark .mode-label { background: #1e293b; border-color: #334155; color: #cbd5e1; }
-        input[type="radio"]:checked + .mode-label { background-color: #1b4332; color: white; border-color: #1b4332; box-shadow: 0 2px 4px rgba(27, 67, 50, 0.2); }
-        .dark input[type="radio"]:checked + .mode-label { background-color: #2d6a4f; color: white; border-color: #2d6a4f; }
+        /* 四學模式標籤 */
+        .mode-label { 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+            padding: 5px 4px; 
+            font-size: 0.75rem; 
+            font-weight: 600;
+            background: white; 
+            text-align: center; 
+            display: block; 
+            color: #64748b;
+        }
+        .mode-label:hover { border-color: #94a3b8; background: #f8fafc; }
+        input[type="radio"]:checked + .mode-label { 
+            background-color: var(--primary-green); 
+            color: white; 
+            border-color: var(--primary-green); 
+            box-shadow: 0 2px 6px rgba(27, 67, 50, 0.25); 
+        }
         
-        .option-chip { cursor: pointer; display: flex; align-items: center; gap: 8px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; background: white; font-size: 0.875rem; transition: all 0.2s; }
-        .dark .option-chip { background: #1e293b; border-color: #334155; color: #e2e8f0; }
-        .option-chip:hover { background-color: #f8fafc; border-color: #cbd5e1; }
-        .dark .option-chip:hover { background-color: #0f172a; border-color: #475569; }
-        .option-chip input[type="checkbox"] { accent-color: #1b4332; width: 1.1rem; height: 1.1rem; }
+        /* 多選標籤卡片 */
+        .option-chip { 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 12px; 
+            padding: 12px; 
+            background: white; 
+            font-size: 0.875rem; 
+            transition: all 0.2s; 
+        }
+        .option-chip:hover { background-color: #f8fafc; border-color: #cbd5e1; transform: translateY(-1px); }
+        .option-chip input[type="checkbox"] { accent-color: var(--primary-green); width: 1.15rem; height: 1.15rem; cursor: pointer; }
         
-        .ai-badge { background: linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%); color: white; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: bold; letter-spacing: 0.05em; box-shadow: 0 2px 5px rgba(139, 92, 246, 0.3); }
+        .ai-badge { 
+            background: linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%); 
+            color: white; 
+            padding: 2px 8px; 
+            border-radius: 999px; 
+            font-size: 10px; 
+            font-weight: bold; 
+            letter-spacing: 0.05em; 
+            box-shadow: 0 2px 5px rgba(139, 92, 246, 0.3); 
+        }
         .ai-loading { animation: pulse-ai 1.5s infinite ease-in-out; }
         
-        .photo-card { position: relative; overflow: hidden; border-radius: 12px; border: 1px solid #e2e8f0; background: white; page-break-inside: avoid; transition: transform 0.2s; }
-        .dark .photo-card { background: #1e293b; border-color: #334155; }
-        .photo-preview { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 8px; }
+        /* 照片證據卡片 */
+        .photo-card { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid #e2e8f0; background: white; page-break-inside: avoid; transition: all 0.2s; }
+        .photo-card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.08); }
+        .photo-preview { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; }
         
-        .delete-btn { position: absolute; top: 12px; right: 12px; background: rgba(255, 255, 255, 0.95); color: #ef4444; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: 0.2s; z-index: 10; }
+        .delete-btn { position: absolute; top: 14px; right: 14px; background: rgba(255, 255, 255, 0.95); color: #ef4444; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,0.18); transition: 0.2s; z-index: 10; }
         .delete-btn:hover { background: #fee2e2; transform: scale(1.1); }
 
         textarea { resize: none; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s; }
 
-        .progress-container { width: 100%; background-color: #e2e8f0; border-radius: 999px; height: 6px; overflow: hidden; margin-top: -10px; margin-bottom: 24px; }
-        .dark .progress-container { background-color: #334155; }
-        .progress-bar { height: 100%; background-color: #1b4332; transition: width 0.5s ease-out; }
-        .dark .progress-bar { background-color: #52b788; }
+        /* 進度條樣式 */
+        .progress-container { width: 100%; background-color: #e2e8f0; border-radius: 999px; height: 6px; overflow: hidden; margin-top: -8px; margin-bottom: 24px; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, #1b4332, #40916c); transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
 
-        @keyframes pulse-ring { 0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        /* 錄音按鈕動畫 */
+        @keyframes pulse-ring { 
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } 
+        }
         .recording-active { animation: pulse-ring 2s infinite; background-color: #ef4444 !important; color: white !important; border-color: #dc2626 !important; }
 
+        /* PDF 匯出專屬安全模式樣式 */
+        body.pdf-mode { background: white !important; padding: 0 !important; }
+        body.pdf-mode .section-card { 
+            display: block !important; 
+            opacity: 1 !important; 
+            border: 1px solid #e2e8f0 !important; 
+            margin-bottom: 24px !important; 
+            box-shadow: none !important; 
+            border-radius: 16px !important;
+            padding: 24px !important;
+        }
+        body.pdf-mode input[type="radio"]:not(:checked) + .mode-label { display: none !important; }
+        body.pdf-mode .option-chip input:not(:checked) + span { color: #cbd5e1 !important; text-decoration: line-through; }
+        body.pdf-mode .option-chip { border-color: #f1f5f9 !important; padding: 6px 10px !important; }
+        body.pdf-mode .ev-chk:not(:checked) { display: none; }
+        body.pdf-mode label:has(.ev-chk:not(:checked)) { opacity: 0.35; background: transparent !important; border-color: transparent !important; }
+
         @media print {
-            @page { size: A4 landscape; margin: 10mm; }
-            body { background: white !important; color: black !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            @page { size: A4; margin: 12mm; }
+            body { background: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .no-print, nav, button, .counter-btn, input[type="range"], input[type="file"], .nav-btn, .delete-btn, .progress-container { display: none !important; }
-            .section-card { display: block !important; opacity: 1 !important; border: none !important; margin-bottom: 20px !important; box-shadow: none !important; page-break-inside: auto !important; }
+            .section-card { 
+                display: block !important; 
+                opacity: 1 !important; 
+                border: 1px solid #e2e8f0 !important; 
+                margin-bottom: 24px !important; 
+                box-shadow: none !important; 
+                visibility: visible !important; 
+                page-break-inside: auto !important; 
+            }
             main { padding: 0 !important; max-width: 100% !important; width: 100% !important; }
-            header { border-left-width: 10px !important; margin-bottom: 15px !important; padding: 12px !important; background-color: #f8fafc !important; }
-            .chart-container { height: 260px !important; width: 100% !important; page-break-inside: avoid !important; }
+            header { border-left-width: 12px !important; margin-bottom: 20px !important; padding: 15px !important; background-color: #f8fafc !important; border-radius: 8px !important; }
+            .chart-container { height: 280px !important; width: 100% !important; display: block !important; page-break-inside: avoid !important; }
             canvas { display: block !important; width: 100% !important; height: 100% !important; }
-            .photo-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
-            .photo-card { border: 1px solid #cbd5e1 !important; page-break-inside: avoid !important; }
-            tr { page-break-inside: avoid !important; }
+            .photo-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 15px !important; }
+            .photo-card { border: 1px solid #e2e8f0 !important; box-shadow: none !important; page-break-inside: avoid !important; }
+            textarea { border: 1px solid #e2e8f0 !important; background: transparent !important; }
+            input[type="radio"]:not(:checked) + .mode-label { display: none !important; }
+            .option-chip input:not(:checked) + span { color: #cbd5e1 !important; text-decoration: line-through; }
+            .option-chip { border-color: transparent !important; padding: 4px !important; page-break-inside: avoid !important; }
+            tr { page-break-inside: avoid !important; } 
         }
     </style>
 </head>
-<body class="p-3 md:p-6 lg:p-8 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors">
+<body class="p-3 md:p-6 lg:p-8">
+
+    <!-- 全域 Toast 提示訊息 -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- 自訂確認對話框 Modal (取代原生 confirm) -->
+    <div id="custom-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[110] hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 md:p-8 shadow-2xl border border-slate-100 transform transition-all scale-95 opacity-0" id="custom-modal-box">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mb-4 text-2xl">⚠️</div>
+            <h3 id="modal-title" class="text-xl font-black text-slate-800 mb-2">確認操作</h3>
+            <p id="modal-desc" class="text-sm text-slate-600 leading-relaxed mb-6">確定要執行此操作嗎？</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeModal()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">取消</button>
+                <button id="modal-confirm-btn" class="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 shadow-md transition">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隱藏的 JSON 匯入輸入框 -->
+    <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSONBackup(this)">
 
     <header class="max-w-6xl mx-auto mb-6">
-        <div class="bg-white dark:bg-slate-800 p-5 md:p-8 rounded-2xl shadow-sm border-l-[12px] border-[#1b4332] dark:border-[#52b788] flex flex-col md:flex-row justify-between items-start md:items-center gap-5 relative">
+        <div class="bg-white p-5 md:p-8 rounded-3xl shadow-sm border-l-[12px] border-[#1b4332] flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5 relative">
             <div>
-                <div class="flex items-center gap-3 mb-1">
-                    <h1 class="text-2xl md:text-3xl font-black text-[#1b4332] dark:text-[#52b788] tracking-tight">教師專業成長觀課表單 <span class="text-xs bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full">V3.3 Pro</span></h1>
-                    <span id="obs-code" class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2.5 py-1 rounded-md text-xs font-mono font-bold tracking-wider border border-slate-200 dark:border-slate-600">OBS-....</span>
+                <div class="flex flex-wrap items-center gap-3 mb-1.5">
+                    <h1 class="text-2xl md:text-3xl font-black text-[#1b4332] tracking-tight">教師專業成長觀課表單</h1>
+                    <span id="obs-code" class="bg-emerald-50 text-[#1b4332] px-3 py-1 rounded-lg text-xs font-mono font-bold tracking-wider border border-emerald-200" title="觀課紀錄代碼">OBS-....</span>
+                    <span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded text-[11px] font-bold">V4.0</span>
                 </div>
-                <p class="text-slate-500 dark:text-slate-400 text-sm md:text-base font-medium">桃園市大園區溪海國民小學 • 智慧觀課與議課協作系統</p>
+                <p class="text-slate-500 text-sm md:text-base font-medium">桃園市大園區溪海國民小學 • 數位導航 • 數據對話</p>
             </div>
             
-            <div class="flex flex-wrap gap-2.5 no-print w-full md:w-auto items-center">
-                <button onclick="toggleDarkMode()" class="p-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition" title="切換深色模式">
-                    🌓
+            <div class="flex flex-wrap gap-2.5 no-print w-full xl:w-auto">
+                <button onclick="requestClearData()" class="px-3.5 py-2.5 bg-red-50 text-red-600 border border-red-200 rounded-xl text-xs md:text-sm font-bold hover:bg-red-100 transition flex items-center gap-1.5">
+                    🗑️ 重新開始
                 </button>
-                <button onclick="openRecordsModal()" class="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600 transition flex items-center gap-1.5">
-                    📂 場次管理
+                <button onclick="exportJSONBackup()" class="px-3.5 py-2.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs md:text-sm font-bold hover:bg-slate-200 transition flex items-center gap-1.5" title="下載完整備份檔（含照片）">
+                    💾 備份紀錄
                 </button>
-                <button onclick="exportCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5">
-                    📊 匯出CSV
+                <button onclick="document.getElementById('import-json-input').click()" class="px-3.5 py-2.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs md:text-sm font-bold hover:bg-slate-200 transition flex items-center gap-1.5" title="匯入先前備份的 JSON 檔">
+                    📂 還原
                 </button>
-                <button id="export-btn" onclick="exportPDF()" class="px-4 py-2.5 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5">
-                    📄 匯出PDF
+                <button onclick="exportCSV()" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-xs md:text-sm font-bold hover:bg-emerald-700 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5">
+                    📊 匯出 CSV
+                </button>
+                <button id="export-btn" onclick="exportPDF()" class="px-5 py-2.5 bg-slate-800 text-white rounded-xl text-xs md:text-sm font-bold hover:bg-slate-900 shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5">
+                    📄 匯出 PDF 報告
                 </button>
             </div>
-            
-            <div id="save-indicator" class="absolute top-4 right-5 text-[11px] px-2 py-1 bg-green-100 dark:bg-green-900/60 text-green-700 dark:text-green-300 rounded-full font-bold opacity-0 transition-opacity duration-500 no-print flex items-center gap-1">
+
+            <!-- 自動儲存指示器 -->
+            <div id="save-indicator" class="absolute top-3 right-5 text-[11px] px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-bold opacity-0 transition-opacity duration-500 no-print flex items-center gap-1">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
                 已自動儲存
             </div>
         </div>
     </header>
 
-    <nav class="max-w-6xl mx-auto mb-2 sticky top-2 md:top-4 z-50 no-print">
-        <div class="flex bg-white/90 dark:bg-slate-800/90 backdrop-blur-md shadow-sm rounded-2xl border border-slate-200 dark:border-slate-700 p-1.5 overflow-x-auto hide-scroll relative z-10">
+    <!-- 導覽列 -->
+    <nav class="max-w-6xl mx-auto mb-2 sticky top-2 md:top-4 z-40 no-print">
+        <div class="flex bg-white/90 backdrop-blur-md shadow-sm rounded-2xl border border-slate-200/80 p-1.5 overflow-x-auto hide-scroll relative z-10">
             <button class="nav-btn rounded-xl px-5 py-3 nav-active flex-1 whitespace-nowrap text-sm font-medium transition-colors" onclick="showTab('pre', this)">🎯 1. 說課對焦</button>
-            <button class="nav-btn rounded-xl px-5 py-3 flex-1 whitespace-nowrap text-sm font-medium transition-colors text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white" onclick="showTab('obs', this)">⏱️ 2. 實時觀課</button>
-            <button class="nav-btn rounded-xl px-5 py-3 flex-1 whitespace-nowrap text-sm font-medium transition-colors text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white" onclick="showTab('ana', this)">📊 3. 數據分析</button>
-            <button class="nav-btn rounded-xl px-5 py-3 flex-1 whitespace-nowrap text-sm font-medium transition-colors text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white" onclick="showTab('post', this)">💬 4. 議課回饋</button>
+            <button class="nav-btn rounded-xl px-5 py-3 flex-1 whitespace-nowrap text-sm font-medium transition-colors text-slate-500 hover:text-slate-800" onclick="showTab('obs', this)">⏱️ 2. 實時觀課</button>
+            <button class="nav-btn rounded-xl px-5 py-3 flex-1 whitespace-nowrap text-sm font-medium transition-colors text-slate-500 hover:text-slate-800" onclick="showTab('ana', this)">📊 3. 數據分析</button>
+            <button class="nav-btn rounded-xl px-5 py-3 flex-1 whitespace-nowrap text-sm font-medium transition-colors text-slate-500 hover:text-slate-800" onclick="showTab('post', this)">💬 4. 議課回饋</button>
         </div>
     </nav>
     
+    <!-- 觀課進度條 -->
     <div class="max-w-6xl mx-auto progress-container no-print">
         <div id="obs-progress" class="progress-bar" style="width: 0%;"></div>
     </div>
 
     <main class="max-w-6xl mx-auto pb-20">
         
-        <section id="sec-pre" class="section-card active bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
-            <div class="flex items-center justify-between mb-8 border-b dark:border-slate-700 pb-4">
+        <!-- 一、說課脈絡與對焦 -->
+        <section id="sec-pre" class="section-card active bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between mb-8 border-b border-slate-100 pb-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-[#1b4332] dark:bg-[#52b788] text-white flex items-center justify-center font-bold">1</div>
-                    <h2 class="text-xl font-bold text-[#1b4332] dark:text-[#52b788]">說課脈絡與對焦</h2>
+                    <div class="w-8 h-8 rounded-full bg-[#1b4332] text-white flex items-center justify-center font-bold shadow-sm">1</div>
+                    <h2 class="text-xl font-bold text-[#1b4332]">說課脈絡與對焦</h2>
                 </div>
-                <button onclick="toggleSectionCollapse('pre-body', this)" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 no-print">收合/展開</button>
+                <span class="text-xs text-slate-400 font-medium no-print">填寫基本資訊與本節課共同關注的焦點</span>
             </div>
             
-            <div id="pre-body" class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
                 <div class="space-y-6">
                     <div class="grid grid-cols-2 gap-5">
                         <div class="space-y-1.5">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">授課教師</label>
-                            <input type="text" id="input-teach-name" oninput="syncNames(); saveData()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="姓名">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">授課教師</label>
+                            <input type="text" id="input-teach-name" oninput="syncNames(); saveData()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="請輸入姓名">
                         </div>
                         <div class="space-y-1.5">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">觀課教師</label>
-                            <input type="text" id="input-obs-name" oninput="syncNames(); saveData()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="姓名">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">觀課教師</label>
+                            <input type="text" id="input-obs-name" oninput="syncNames(); saveData()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="請輸入姓名">
                         </div>
                         <div class="space-y-1.5">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">觀課班級</label>
-                            <input type="text" id="input-class" oninput="saveData()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="例如：三甲">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">觀課班級</label>
+                            <input type="text" id="input-class" oninput="saveData()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="例如：三甲">
                         </div>
                         <div class="space-y-1.5">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">觀課科目</label>
-                            <input type="text" id="input-subject" oninput="saveData()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="例如：數學">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">觀課科目 / 單元</label>
+                            <input type="text" id="input-subject" oninput="saveData()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all" placeholder="例如：數學 - 分數">
                         </div>
                         <div class="col-span-2 space-y-1.5">
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider">觀課日期</label>
-                            <input type="date" id="input-date" onchange="saveData()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all text-slate-700 dark:text-slate-300">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">觀課日期</label>
+                            <input type="date" id="input-date" onchange="saveData()" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm focus:border-[#1b4332] focus:bg-white focus:ring-2 focus:ring-[#1b4332]/20 outline-none transition-all text-slate-700">
                         </div>
                     </div>
                     <div class="space-y-2">
-                        <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">學習目標 (KSA)</label>
-                        <textarea id="input-goal" oninput="autoResize(this); saveData()" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-sm min-h-[120px] focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none transition-all leading-relaxed" placeholder="輸入本節課欲達成的知識、技能與態度目標..."></textarea>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider">學習目標 (KSA 知識 / 技能 / 態度)</label>
+                        <textarea id="input-goal" oninput="autoResize(this); saveData()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm min-h-[130px] focus:bg-white focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none transition-all leading-relaxed" placeholder="輸入本節課欲達成的知識、技能與態度目標..."></textarea>
                     </div>
                 </div>
                 
-                <div class="bg-slate-50 dark:bg-slate-900/50 p-6 md:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 h-fit">
-                    <div class="flex items-center gap-2 mb-6">
-                        <span class="text-xl">👀</span>
-                        <h3 class="font-bold text-slate-700 dark:text-slate-200">指定觀察焦點</h3>
+                <div class="bg-slate-50/80 p-6 md:p-8 rounded-3xl border border-slate-200/80 h-fit">
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl">👀</span>
+                            <h3 class="font-bold text-slate-700">指定觀察焦點</h3>
+                        </div>
+                        <span class="text-[11px] bg-white px-2.5 py-1 rounded-full border border-slate-200 text-slate-500 font-medium">可複選</span>
                     </div>
-                    <div class="space-y-3 mb-5" id="focus-container"></div>
-                    <textarea id="input-focus-other" oninput="autoResize(this); saveData()" class="w-full border border-slate-200 dark:border-slate-700 rounded-xl p-4 text-sm min-h-[100px] focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none bg-white dark:bg-slate-800 transition-all placeholder:text-slate-400" placeholder="其他自訂觀察焦點填寫區..."></textarea>
+                    <div class="space-y-3 mb-5" id="focus-container">
+                        <!-- 動態生成 -->
+                    </div>
+                    <textarea id="input-focus-other" oninput="autoResize(this); saveData()" class="w-full border border-slate-200 rounded-xl p-4 text-sm min-h-[100px] focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none bg-white transition-all placeholder:text-slate-400" placeholder="其他自訂觀察焦點填寫區（例如：特定學生的學習參與狀況）..."></textarea>
                 </div>
             </div>
         </section>
 
-        <section id="sec-obs" class="section-card bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
-            <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-6 border-b dark:border-slate-700 pb-6">
-                <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-[#1b4332] dark:bg-[#52b788] text-white flex items-center justify-center font-bold">2</div>
-                    <h2 class="text-xl font-bold text-[#1b4332] dark:text-[#52b788]">實時行為與證據採集</h2>
+        <!-- 二、實時行為與證據採集 -->
+        <section id="sec-obs" class="section-card bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100">
+            <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-8 gap-6 border-b border-slate-100 pb-6">
+                <div>
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="w-8 h-8 rounded-full bg-[#1b4332] text-white flex items-center justify-center font-bold shadow-sm">2</div>
+                        <h2 class="text-xl font-bold text-[#1b4332]">實時行為與證據採集</h2>
+                    </div>
+                    <!-- 課堂計時器控制列 -->
+                    <div class="flex items-center gap-2.5 mt-3 bg-slate-100 px-3.5 py-1.5 rounded-xl w-fit no-print border border-slate-200">
+                        <span class="text-xs font-bold text-slate-500">⏱️ 課堂計時：</span>
+                        <span id="timer-display" class="font-mono text-base font-black text-slate-800 tracking-wider">00:00</span>
+                        <span id="timer-stage-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">第 1 階段 (0-10')</span>
+                        <button id="btn-timer-toggle" onclick="toggleTimer()" class="ml-1 px-2.5 py-1 bg-[#1b4332] text-white text-xs font-bold rounded-lg hover:bg-[#133024] transition">開始</button>
+                        <button onclick="resetTimer()" class="px-2 py-1 bg-white text-slate-500 border border-slate-200 text-xs font-bold rounded-lg hover:bg-slate-50 transition" title="重設計時器">重設</button>
+                    </div>
                 </div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-900 text-white p-2 rounded-2xl w-full xl:w-auto shadow-lg">
-                    <div class="flex flex-col items-center justify-center px-6 py-2 border-r border-white/10">
-                        <span class="text-[10px] text-blue-300 font-bold tracking-wider mb-1">發言</span>
+
+                <!-- 全堂累計儀表板 -->
+                <div class="grid grid-cols-4 gap-2 bg-slate-900 text-white p-2.5 rounded-2xl w-full xl:w-auto shadow-lg">
+                    <div class="flex flex-col items-center justify-center px-4 md:px-6 py-1.5 border-r border-white/10">
+                        <span class="text-[10px] text-blue-300 font-bold tracking-wider mb-1">總發言</span>
                         <span id="live-speak" class="text-2xl font-black leading-none">0</span>
                     </div>
-                    <div class="flex flex-col items-center justify-center px-6 py-2 border-r border-white/10">
-                        <span class="text-[10px] text-indigo-300 font-bold tracking-wider mb-1">提問</span>
+                    <div class="flex flex-col items-center justify-center px-4 md:px-6 py-1.5 border-r border-white/10">
+                        <span class="text-[10px] text-indigo-300 font-bold tracking-wider mb-1">總提問</span>
                         <span id="live-ask" class="text-2xl font-black leading-none">0</span>
                     </div>
-                    <div class="flex flex-col items-center justify-center px-6 py-2 border-r border-white/10">
-                        <span class="text-[10px] text-teal-300 font-bold tracking-wider mb-1">互助</span>
+                    <div class="flex flex-col items-center justify-center px-4 md:px-6 py-1.5 border-r border-white/10">
+                        <span class="text-[10px] text-teal-300 font-bold tracking-wider mb-1">總互助</span>
                         <span id="live-help" class="text-2xl font-black leading-none">0</span>
                     </div>
-                    <div class="flex flex-col items-center justify-center px-6 py-2">
-                        <span class="text-[10px] text-purple-300 font-bold tracking-wider mb-1">發表</span>
+                    <div class="flex flex-col items-center justify-center px-4 md:px-6 py-1.5">
+                        <span class="text-[10px] text-purple-300 font-bold tracking-wider mb-1">總發表</span>
                         <span id="live-show" class="text-2xl font-black leading-none">0</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Gemini AI 智慧語音速記升級區塊 -->
-            <div class="mb-10 bg-indigo-50/50 dark:bg-indigo-950/30 p-6 rounded-2xl border border-indigo-100 dark:border-indigo-900/50 no-print">
+            <!-- 語音速記區塊 -->
+            <div class="mb-8 bg-indigo-50/50 p-5 md:p-6 rounded-2xl border border-indigo-100 no-print">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
                     <div>
-                        <h3 class="text-sm font-bold text-indigo-800 dark:text-indigo-300 flex items-center gap-2">
-                            🎙️ Gemini AI 智慧語音與筆記精準分類
-                            <span class="ai-badge bg-gradient-to-r from-indigo-500 to-purple-500">V3.3 Pro</span>
+                        <h3 class="text-sm font-bold text-indigo-900 flex items-center gap-2">
+                            🎙️ 語音速記 (智慧語意分類)
+                            <span class="ai-badge bg-gradient-to-r from-indigo-500 to-purple-500">Web Speech API</span>
                         </h3>
-                        <p class="text-xs text-indigo-600 dark:text-indigo-400 mt-1">您可以點擊麥克風口述或直接在下方草稿輸入觀課記錄，再點擊 AI 智慧解析，系統將自動濾除贅字並精準分類。</p>
+                        <p class="text-xs text-indigo-600/80 mt-1">開啟麥克風口述觀課發現，系統將自動轉譯並依據關鍵字歸類至下方欄位。</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button id="btn-dictate" onclick="toggleDictation()" class="px-4 py-2.5 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-xl text-sm font-bold hover:bg-indigo-50 dark:hover:bg-slate-700 shadow-sm transition-all flex items-center gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
-                            <span id="dictate-text">開始錄音</span>
-                        </button>
-                        <button id="btn-ai-process" onclick="processDictationWithAI()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-md transition-all flex items-center gap-2">
-                            ✨ Gemini AI 智慧解析與分類
-                        </button>
-                    </div>
+                    <button id="btn-dictate" onclick="toggleDictation()" class="px-5 py-2.5 bg-white border border-indigo-200 text-indigo-700 rounded-xl text-sm font-bold hover:bg-indigo-50 shadow-sm transition-all flex items-center gap-2 shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+                        <span id="dictate-text">開始語音速記</span>
+                    </button>
                 </div>
-
-                <!-- 語音原始草稿區 -->
-                <div class="mb-4">
-                    <label class="block text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase mb-1">語音逐字稿與原始觀察草稿 (可直接編輯或口述)</label>
-                    <textarea id="dict-raw" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-indigo-200 dark:border-indigo-800 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[70px]" placeholder="點擊開始錄音口述，或直接在此輸入隨筆觀察..."></textarea>
-                </div>
-
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">1. 教學事實紀錄</label>
-                        <textarea id="dict-fact" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="AI 將自動整理教學流程與事實..."></textarea>
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-bold text-slate-600 flex items-center gap-1">📋 教學事實紀錄</label>
+                        <textarea id="dict-fact" oninput="autoResize(this); saveData()" class="w-full text-xs p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none bg-white min-h-[85px] leading-relaxed" placeholder="紀錄客觀的教學流程與師生互動事實..."></textarea>
                     </div>
-                    <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">2. 關鍵語句摘錄</label>
-                        <textarea id="dict-quote" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="AI 將自動整理師生關鍵對話..."></textarea>
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-bold text-slate-600 flex items-center gap-1">💬 關鍵語句摘錄</label>
+                        <textarea id="dict-quote" oninput="autoResize(this); saveData()" class="w-full text-xs p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none bg-white min-h-[85px] leading-relaxed" placeholder="紀錄教師關鍵提問或學生的精彩回答..."></textarea>
                     </div>
-                    <div class="space-y-1">
-                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">3. 學生亮點</label>
-                        <textarea id="dict-highlight" oninput="autoResize(this); saveData()" class="w-full text-xs p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-1 focus:ring-indigo-500 outline-none bg-white dark:bg-slate-900 min-h-[80px]" placeholder="AI 將自動萃取學生優秀表現..."></textarea>
+                    <div class="space-y-1.5">
+                        <label class="text-[11px] font-bold text-slate-600 flex items-center gap-1">✨ 學生學習亮點</label>
+                        <textarea id="dict-highlight" oninput="autoResize(this); saveData()" class="w-full text-xs p-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none bg-white min-h-[85px] leading-relaxed" placeholder="紀錄學生展現思考深度、互助或解決問題的時刻..."></textarea>
                     </div>
                 </div>
             </div>
 
-            <div class="overflow-x-auto mb-12 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                <table class="w-full border-collapse min-w-[800px]">
+            <!-- 四時段實時紀錄表 -->
+            <div class="overflow-x-auto mb-10 rounded-2xl border border-slate-200 shadow-sm">
+                <table class="w-full border-collapse min-w-[880px]">
                     <thead>
-                        <tr class="bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 text-[11px] uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
-                            <th class="p-4 text-left font-bold" width="8%">時間</th>
-                            <th class="p-4 text-left font-bold" width="12%">學習模式</th>
-                            <th class="p-4 text-left font-bold" width="45%">學習證據 (行為+產出)</th>
-                            <th class="p-4 text-left font-bold no-print" width="20%">行為計數 (快擊)</th>
-                            <th class="p-4 text-left font-bold" width="15%">能量 / 任務完成率</th>
+                        <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                            <th class="p-3.5 text-left font-bold" width="8%">時段</th>
+                            <th class="p-3.5 text-left font-bold" width="11%">四學模式</th>
+                            <th class="p-3.5 text-left font-bold" width="43%">學習證據 (行為 + 思考 + 產出) <span class="text-amber-600 font-normal ml-1">★高層次思考</span></th>
+                            <th class="p-3.5 text-center font-bold" width="22%">分時段行為計數 <span class="text-[10px] font-normal text-slate-400 no-print">(點擊+1 / -鈕扣回)</span></th>
+                            <th class="p-3.5 text-left font-bold" width="16%">能量 / 任務完成率</th>
                         </tr>
                     </thead>
-                    <tbody id="obs-tbody" class="divide-y divide-slate-100 dark:divide-slate-700"></tbody>
+                    <tbody id="obs-tbody" class="divide-y divide-slate-100"></tbody>
                 </table>
             </div>
 
-            <div class="mt-8 border-t border-slate-100 dark:border-slate-700 pt-8">
+            <!-- 現場影像證據採集 -->
+            <div class="mt-8 border-t border-slate-100 pt-8">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-6 gap-4 no-print">
                     <div>
                         <div class="flex items-center gap-2 mb-1">
                             <span class="text-xl">📸</span>
-                            <h3 class="text-lg font-bold text-slate-800 dark:text-slate-200">現場影像證據採集</h3>
+                            <h3 class="text-lg font-bold text-slate-800">現場影像證據採集</h3>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">支援多選上傳。為保護學生隱私，影像僅保留於暫存。</p>
+                        <p class="text-xs text-slate-500">支援多選上傳（系統將自動壓縮並儲存於本機瀏覽器中，重新整理不會遺失）。</p>
                     </div>
-                    <label class="cursor-pointer bg-[#1b4332] dark:bg-[#52b788] text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-[#133024] dark:hover:bg-[#40916c] shadow-md transition-all flex items-center gap-2 shrink-0">
+                    <label class="cursor-pointer bg-[#1b4332] text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-[#133024] shadow-md hover:shadow-lg transition-all flex items-center gap-2 shrink-0">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                         <span>上傳照片證據</span>
                         <input type="file" multiple accept="image/*" class="hidden" onchange="handlePhotoUpload(this)">
@@ -310,170 +413,214 @@
                 </div>
                 
                 <div id="photo-gallery" class="photo-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <div id="photo-empty" class="col-span-full py-16 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-3xl flex flex-col items-center justify-center text-slate-400 no-print bg-slate-50/50 dark:bg-slate-900/50">
+                    <div id="photo-empty" class="col-span-full py-14 border-2 border-dashed border-slate-200 rounded-3xl flex flex-col items-center justify-center text-slate-400 no-print bg-slate-50/50">
                         <span class="text-5xl mb-3 grayscale opacity-50">🖼️</span>
                         <p class="text-sm font-medium">尚未上傳任何現場照片證據</p>
+                        <p class="text-xs text-slate-400 mt-1">可拍攝學生小組討論畫面、學習單或數位載具產出</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section id="sec-ana" class="section-card bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
-            <div class="flex items-center gap-3 mb-8 border-b dark:border-slate-700 pb-4">
-                <div class="w-8 h-8 rounded-full bg-[#1b4332] dark:bg-[#52b788] text-white flex items-center justify-center font-bold">3</div>
-                <h2 class="text-xl font-bold text-[#1b4332] dark:text-[#52b788] flex items-center gap-3">
-                    數據分析與 AI 摘要
-                    <span class="ai-badge">AI Powered</span>
+        <!-- 三、數據分析與 AI 摘要 -->
+        <section id="sec-ana" class="section-card bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100">
+            <div class="flex items-center gap-3 mb-8 border-b border-slate-100 pb-4">
+                <div class="w-8 h-8 rounded-full bg-[#1b4332] text-white flex items-center justify-center font-bold shadow-sm">3</div>
+                <h2 class="text-xl font-bold text-[#1b4332] flex items-center gap-3">
+                    數據分析與結構診斷
+                    <span class="ai-badge">Smart Analytics</span>
                 </h2>
             </div>
 
-            <div class="bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:from-violet-950/40 dark:to-fuchsia-950/40 border border-violet-100 dark:border-violet-900/50 p-6 md:p-8 rounded-3xl mb-10 shadow-inner relative overflow-hidden">
+            <!-- 教學結構定位卡片 -->
+            <div class="bg-gradient-to-br from-violet-50 to-fuchsia-50 border border-violet-100 p-6 md:p-8 rounded-3xl mb-10 shadow-inner relative overflow-hidden">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
                     <div>
-                        <p class="text-sm font-bold text-violet-800 dark:text-violet-300 mb-4 flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg> 教學結構定位分析</p>
+                        <p class="text-sm font-bold text-violet-900 mb-4 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg> 
+                            四學教學結構分佈（佔比）
+                        </p>
                         <div class="grid grid-cols-2 gap-3">
-                            <div class="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur p-3.5 rounded-xl border border-violet-100 dark:border-violet-900/40 shadow-sm"><input type="checkbox" id="ai-mode-self" disabled class="w-4 h-4 accent-violet-600"><label class="text-xs font-bold text-slate-700 dark:text-slate-300">自學模式 (自主)</label></div>
-                            <div class="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur p-3.5 rounded-xl border border-violet-100 dark:border-violet-900/40 shadow-sm"><input type="checkbox" id="ai-mode-guide" disabled class="w-4 h-4 accent-violet-600"><label class="text-xs font-bold text-slate-700 dark:text-slate-300">導學模式 (引導)</label></div>
-                            <div class="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur p-3.5 rounded-xl border border-violet-100 dark:border-violet-900/40 shadow-sm"><input type="checkbox" id="ai-mode-co" disabled class="w-4 h-4 accent-violet-600"><label class="text-xs font-bold text-slate-700 dark:text-slate-300">共學模式 (小組)</label></div>
-                            <div class="flex items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur p-3.5 rounded-xl border border-violet-100 dark:border-violet-900/40 shadow-sm"><input type="checkbox" id="ai-mode-inter" disabled class="w-4 h-4 accent-violet-600"><label class="text-xs font-bold text-slate-700 dark:text-slate-300">互學模式 (組間)</label></div>
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="ai-mode-self" disabled class="w-4 h-4 accent-violet-600">
+                                    <label class="text-xs font-bold text-slate-700">自學模式</label>
+                                </div>
+                                <span id="mode-pct-self" class="text-xs font-black text-violet-700">0%</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="ai-mode-guide" disabled class="w-4 h-4 accent-violet-600">
+                                    <label class="text-xs font-bold text-slate-700">導學模式</label>
+                                </div>
+                                <span id="mode-pct-guide" class="text-xs font-black text-violet-700">0%</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="ai-mode-co" disabled class="w-4 h-4 accent-violet-600">
+                                    <label class="text-xs font-bold text-slate-700">共學模式</label>
+                                </div>
+                                <span id="mode-pct-co" class="text-xs font-black text-violet-700">0%</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                                <div class="flex items-center gap-2.5">
+                                    <input type="checkbox" id="ai-mode-inter" disabled class="w-4 h-4 accent-violet-600">
+                                    <label class="text-xs font-bold text-slate-700">互學模式</label>
+                                </div>
+                                <span id="mode-pct-inter" class="text-xs font-black text-violet-700">0%</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="flex flex-col justify-center bg-white/60 dark:bg-slate-900/60 backdrop-blur p-6 rounded-2xl border border-violet-100 dark:border-violet-900/40 shadow-sm">
+
+                    <div class="flex flex-col justify-center bg-white/80 backdrop-blur p-6 rounded-2xl border border-violet-100 shadow-sm">
                         <div class="grid grid-cols-2 gap-4 mb-4">
                             <div>
                                 <p class="text-[10px] text-violet-500 font-bold uppercase tracking-wider mb-1">主要教學模式</p>
-                                <p id="ai-primary-text" class="text-xl font-black text-slate-800 dark:text-slate-100">運算中...</p>
+                                <p id="ai-primary-text" class="text-xl font-black text-slate-800">運算中...</p>
                             </div>
                             <div>
-                                <p class="text-[10px] text-violet-500 font-bold uppercase tracking-wider mb-1">互動能量高峰</p>
-                                <p id="ai-peak-text" class="text-xl font-black text-slate-800 dark:text-slate-100">運算中...</p>
+                                <p class="text-[10px] text-violet-500 font-bold uppercase tracking-wider mb-1">互動能量高峰時段</p>
+                                <p id="ai-peak-text" class="text-xl font-black text-slate-800">運算中...</p>
                             </div>
                         </div>
-                        <div id="ai-insight-box" class="text-xs text-violet-800 dark:text-violet-200 bg-violet-100/80 dark:bg-violet-900/50 p-3 rounded-xl border border-violet-200 dark:border-violet-800 font-medium leading-relaxed hidden"></div>
+                        <div id="ai-insight-box" class="text-xs text-violet-900 bg-violet-100/90 p-3.5 rounded-xl border border-violet-200 font-medium leading-relaxed">
+                            <!-- JS 動態填入診斷建議 -->
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-12 text-center">
-                <div class="bg-blue-50/50 dark:bg-blue-950/30 p-5 rounded-2xl border border-blue-100 dark:border-blue-900/40 shadow-sm"><p class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider mb-1">總發言</p><p id="stat-speak" class="text-3xl font-black text-blue-900 dark:text-blue-200">0</p></div>
-                <div class="bg-indigo-50/50 dark:bg-indigo-950/30 p-5 rounded-2xl border border-indigo-100 dark:border-indigo-900/40 shadow-sm"><p class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider mb-1">總提問</p><p id="stat-ask" class="text-3xl font-black text-indigo-900 dark:text-indigo-200">0</p></div>
-                <div class="bg-teal-50/50 dark:bg-teal-950/30 p-5 rounded-2xl border border-teal-100 dark:border-teal-900/40 shadow-sm"><p class="text-[10px] text-teal-700 dark:text-teal-400 font-bold uppercase tracking-wider mb-1">總互助</p><p id="stat-help" class="text-3xl font-black text-teal-900 dark:text-teal-200">0</p></div>
-                <div class="bg-purple-50/50 dark:bg-purple-950/30 p-5 rounded-2xl border border-purple-100 dark:border-purple-900/40 shadow-sm"><p class="text-[10px] text-purple-600 dark:text-purple-400 font-bold uppercase tracking-wider mb-1">總發表</p><p id="stat-show" class="text-3xl font-black text-purple-900 dark:text-purple-200">0</p></div>
-                <div class="bg-amber-50/50 dark:bg-amber-950/30 p-5 rounded-2xl border border-amber-100 dark:border-amber-900/40 shadow-sm"><p class="text-[10px] text-amber-700 dark:text-amber-400 font-bold uppercase tracking-wider mb-1">任務完成率</p><p id="stat-comp" class="text-3xl font-black text-amber-900 dark:text-amber-200">0%</p></div>
+            <!-- 數據總覽小卡 -->
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10 text-center">
+                <div class="bg-blue-50/60 p-5 rounded-2xl border border-blue-100 shadow-sm">
+                    <p class="text-[10px] text-blue-600 font-bold uppercase tracking-wider mb-1">總發言次數</p>
+                    <p id="stat-speak" class="text-3xl font-black text-blue-900">0</p>
+                </div>
+                <div class="bg-indigo-50/60 p-5 rounded-2xl border border-indigo-100 shadow-sm">
+                    <p class="text-[10px] text-indigo-600 font-bold uppercase tracking-wider mb-1">總提問次數</p>
+                    <p id="stat-ask" class="text-3xl font-black text-indigo-900">0</p>
+                </div>
+                <div class="bg-teal-50/60 p-5 rounded-2xl border border-teal-100 shadow-sm">
+                    <p class="text-[10px] text-teal-700 font-bold uppercase tracking-wider mb-1">總互助次數</p>
+                    <p id="stat-help" class="text-3xl font-black text-teal-900">0</p>
+                </div>
+                <div class="bg-purple-50/60 p-5 rounded-2xl border border-purple-100 shadow-sm">
+                    <p class="text-[10px] text-purple-600 font-bold uppercase tracking-wider mb-1">總發表次數</p>
+                    <p id="stat-show" class="text-3xl font-black text-purple-900">0</p>
+                </div>
+                <div class="bg-amber-50/60 p-5 rounded-2xl border border-amber-100 shadow-sm col-span-2 md:col-span-1">
+                    <p class="text-[10px] text-amber-700 font-bold uppercase tracking-wider mb-1">平均任務完成率</p>
+                    <p id="stat-comp" class="text-3xl font-black text-amber-900">0%</p>
+                </div>
             </div>
 
+            <!-- 視覺化圖表區 -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <div class="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm chart-container">
-                    <h3 class="font-bold text-center text-slate-700 dark:text-slate-300 mb-6 text-sm bg-slate-50 dark:bg-slate-800 py-2 rounded-lg">📈 學習互動能量趨勢 (0-40')</h3>
+                <div class="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm chart-container">
+                    <h3 class="font-bold text-center text-slate-700 mb-4 text-sm bg-slate-50 py-2 rounded-xl">📈 學習能量與互動總量趨勢 (0-40')</h3>
                     <canvas id="chart-energy"></canvas>
                 </div>
-                <div class="p-6 bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm chart-container">
-                    <h3 class="font-bold text-center text-slate-700 dark:text-slate-300 mb-6 text-sm bg-slate-50 dark:bg-slate-800 py-2 rounded-lg">📊 學習證據出現頻次統計</h3>
+                <div class="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm chart-container">
+                    <h3 class="font-bold text-center text-slate-700 mb-4 text-sm bg-slate-50 py-2 rounded-xl flex items-center justify-center gap-2">
+                        📊 學習證據出現頻次統計
+                    </h3>
                     <canvas id="chart-evidence"></canvas>
-                    <div class="text-[10px] text-center mt-2 text-slate-500 font-medium">黃色長條代表高層次思考指標</div>
+                    <div class="text-[11px] text-center mt-2 text-slate-500 font-medium">
+                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400 mr-1 align-middle"></span>黃色長條代表「高層次思考」指標
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section id="sec-post" class="section-card bg-white dark:bg-slate-800 p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
-            <div class="flex items-center gap-3 mb-8 border-b dark:border-slate-700 pb-4">
-                <div class="w-8 h-8 rounded-full bg-[#1b4332] dark:bg-[#52b788] text-white flex items-center justify-center font-bold">4</div>
-                <h2 class="text-xl font-bold text-[#1b4332] dark:text-[#52b788]">議課回饋 (三明治對話)</h2>
+        <!-- 四、議課回饋 (三明治對話) -->
+        <section id="sec-post" class="section-card bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-100">
+            <div class="flex items-center gap-3 mb-8 border-b border-slate-100 pb-4">
+                <div class="w-8 h-8 rounded-full bg-[#1b4332] text-white flex items-center justify-center font-bold shadow-sm">4</div>
+                <h2 class="text-xl font-bold text-[#1b4332]">議課回饋 (三明治對話)</h2>
             </div>
             
-            <div class="space-y-10">
-                <div class="bg-violet-50/40 dark:bg-violet-950/30 p-6 md:p-8 rounded-3xl border border-violet-100 dark:border-violet-900/50 shadow-sm">
+            <div class="space-y-8">
+                
+                <!-- AI 議課摘要區塊 -->
+                <div class="bg-violet-50/50 p-6 md:p-8 rounded-3xl border border-violet-100 shadow-sm relative group transition-colors">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-4">
-                        <h3 class="font-bold text-violet-800 dark:text-violet-300 flex items-center gap-2 text-lg">
+                        <h3 class="font-bold text-violet-900 flex items-center gap-2 text-lg">
                             <span>🤖 AI 智能議課摘要草稿</span>
-                            <span class="ai-badge no-print ml-2">Auto-Generated</span>
+                            <span class="ai-badge no-print ml-1">Auto-Synthesis</span>
                         </h3>
-                        <button id="btn-generate-ai" onclick="generateAISummary()" class="px-5 py-2.5 bg-violet-600 text-white text-sm font-bold rounded-xl hover:bg-violet-700 shadow-md transition-all no-print flex items-center gap-2">
+                        <button id="btn-generate-ai" onclick="generateAISummary()" class="px-5 py-2.5 bg-violet-600 text-white text-sm font-bold rounded-xl hover:bg-violet-700 hover:shadow-md transition-all no-print flex items-center gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
-                            依據數據生成/更新
+                            依據數據生成 / 更新摘要
                         </button>
                     </div>
-                    <textarea id="input-ai-summary" oninput="autoResize(this); saveData()" class="w-full border border-violet-200 dark:border-violet-800 rounded-2xl p-5 text-base min-h-[160px] bg-white dark:bg-slate-900 focus:ring-4 focus:ring-violet-500/20 outline-none leading-relaxed text-slate-700 dark:text-slate-200 transition-all placeholder:text-violet-300" placeholder="點擊右上角按鈕，系統將自動運算並生成議課摘要草稿..."></textarea>
-                    <p class="text-[11px] text-violet-500 dark:text-violet-400 mt-3 no-print font-medium bg-violet-100/50 dark:bg-violet-900/30 inline-block px-3 py-1 rounded-lg">💡 提示：此為系統基於您的量化紀錄自動組合之初稿，可直接編輯。</p>
+                    <textarea id="input-ai-summary" oninput="autoResize(this); saveData()" class="w-full border border-violet-200 rounded-2xl p-5 text-sm md:text-base min-h-[160px] bg-white focus:ring-4 focus:ring-violet-500/20 outline-none leading-relaxed text-slate-700 transition-all placeholder:text-violet-300" placeholder="點擊右上角「依據數據生成 / 更新摘要」按鈕，系統將整合四學模式佔比、分時段互動數據、高層次思考頻次與語音速記，自動編寫議課對話初稿..."></textarea>
+                    <p class="text-[11px] text-violet-600 mt-3 no-print font-medium bg-violet-100/60 inline-block px-3 py-1 rounded-lg">💡 提示：系統會自動整合您的量化紀錄與質性速記，您可直接在框內微調潤飾。</p>
                 </div>
 
-                <div class="bg-emerald-50/40 dark:bg-emerald-950/30 p-6 md:p-8 rounded-3xl border border-emerald-100 dark:border-emerald-900/50">
+                <!-- 肯定學習事實 -->
+                <div class="bg-emerald-50/40 p-6 md:p-8 rounded-3xl border border-emerald-100">
                     <div class="flex items-center gap-2 mb-5">
                         <span class="text-xl">✅</span>
-                        <h3 class="font-bold text-emerald-800 dark:text-emerald-300 text-lg">肯定學習事實 (Praise)</h3>
+                        <h3 class="font-bold text-emerald-900 text-lg">肯定學習事實 (Praise — 基於客觀證據)</h3>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5" id="praise-container"></div>
-                    <textarea id="input-praise-other" oninput="autoResize(this); saveData()" class="w-full border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 text-sm min-h-[120px] bg-white dark:bg-slate-900 focus:ring-4 focus:ring-emerald-500/20 outline-none transition-all placeholder:text-emerald-300" placeholder="補充上述事實細節..."></textarea>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5" id="praise-container">
+                        <!-- 動態生成 -->
+                    </div>
+                    <textarea id="input-praise-other" oninput="autoResize(this); saveData()" class="w-full border border-emerald-200 rounded-2xl p-5 text-sm min-h-[110px] bg-white focus:ring-4 focus:ring-emerald-500/20 outline-none transition-all placeholder:text-emerald-400/70" placeholder="補充具體的學生學習事實細節（例如：在 20-30 分鐘小組討論時，第 3 組學生主動使用學習單協助同儕釐清觀念）..."></textarea>
                 </div>
 
-                <div class="bg-amber-50/40 dark:bg-amber-950/30 p-6 md:p-8 rounded-3xl border border-amber-100 dark:border-amber-900/50">
+                <!-- 專業引導詢問 -->
+                <div class="bg-amber-50/40 p-6 md:p-8 rounded-3xl border border-amber-100">
                     <div class="flex items-center gap-2 mb-5">
                         <span class="text-xl">❓</span>
-                        <h3 class="font-bold text-amber-800 dark:text-amber-300 text-lg">專業引導詢問 (Inquiry)</h3>
+                        <h3 class="font-bold text-amber-900 text-lg">專業引導詢問 (Inquiry — 激發教學省思)</h3>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5" id="inquiry-container"></div>
-                    <textarea id="input-inquiry-other" oninput="autoResize(this); saveData()" class="w-full border border-amber-200 dark:border-amber-800 rounded-2xl p-5 text-sm min-h-[120px] bg-white dark:bg-slate-900 focus:ring-4 focus:ring-amber-500/20 outline-none transition-all placeholder:text-amber-300" placeholder="輸入其他專業詢問與對話紀錄..."></textarea>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5" id="inquiry-container">
+                       <!-- 動態生成 -->
+                    </div>
+                    <textarea id="input-inquiry-other" oninput="autoResize(this); saveData()" class="w-full border border-amber-200 rounded-2xl p-5 text-sm min-h-[110px] bg-white focus:ring-4 focus:ring-amber-500/20 outline-none transition-all placeholder:text-amber-400/70" placeholder="輸入其他專業詢問與授課教師的回饋對話紀錄..."></textarea>
                 </div>
             </div>
             
-            <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 pt-10 border-t border-slate-200 dark:border-slate-700 text-center">
+            <!-- 核章簽署區 -->
+            <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 pt-10 border-t border-slate-200 text-center">
                 <div class="space-y-12">
-                    <div class="h-0.5 bg-slate-200 dark:bg-slate-700 w-3/4 mx-auto mb-2"></div>
+                    <div class="h-0.5 bg-slate-200 w-3/4 mx-auto mb-2"></div>
                     <div>
-                        <p class="text-sm font-bold text-slate-800 dark:text-slate-200">授課教師：<span id="final-teach-name" class="text-blue-700 dark:text-blue-400">待輸入</span></p>
-                        <p class="text-xs text-slate-400 mt-2 tracking-widest">簽章</p>
+                        <p class="text-sm font-bold text-slate-800">授課教師：<span id="final-teach-name" class="text-[#1b4332]">待輸入</span></p>
+                        <p class="text-xs text-slate-400 mt-1.5 tracking-widest">簽章</p>
                     </div>
                 </div>
                 <div class="space-y-12">
-                    <div class="h-0.5 bg-slate-200 dark:bg-slate-700 w-3/4 mx-auto mb-2"></div>
+                    <div class="h-0.5 bg-slate-200 w-3/4 mx-auto mb-2"></div>
                     <div>
-                        <p class="text-sm font-bold text-slate-800 dark:text-slate-200">觀課教師：<span id="final-obs-name" class="text-blue-700 dark:text-blue-400">待輸入</span></p>
-                        <p class="text-xs text-slate-400 mt-2 tracking-widest">簽章</p>
+                        <p class="text-sm font-bold text-slate-800">觀課教師：<span id="final-obs-name" class="text-[#1b4332]">待輸入</span></p>
+                        <p class="text-xs text-slate-400 mt-1.5 tracking-widest">簽章</p>
                     </div>
                 </div>
                 <div class="space-y-12">
-                    <div class="h-0.5 bg-slate-200 dark:bg-slate-700 w-3/4 mx-auto mb-2"></div>
+                    <div class="h-0.5 bg-slate-200 w-3/4 mx-auto mb-2"></div>
                     <div>
-                        <p class="text-sm font-bold text-slate-800 dark:text-slate-200">教務處 / 校長</p>
-                        <p class="text-xs text-slate-400 mt-2 tracking-widest">核閱</p>
+                        <p class="text-sm font-bold text-slate-800">教務處 / 校長</p>
+                        <p class="text-xs text-slate-400 mt-1.5 tracking-widest">核閱</p>
                     </div>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- Modal Dialogs -->
-    <div id="custom-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 animate-slideDown">
-            <h3 id="modal-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">提示訊息</h3>
-            <p id="modal-desc" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">內容...</p>
-            <div id="modal-actions" class="flex justify-end gap-3">
-                <button id="modal-cancel-btn" onclick="closeModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-sm font-bold hover:bg-slate-200 transition">取消</button>
-                <button id="modal-confirm-btn" class="px-5 py-2 bg-[#1b4332] text-white rounded-xl text-sm font-bold hover:bg-[#133024] transition">確定</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="records-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 animate-slideDown max-h-[85vh] flex flex-col">
-            <div class="flex justify-between items-center mb-4 pb-2 border-b dark:border-slate-700">
-                <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">📂 觀課場次管理</h3>
-                <button onclick="closeRecordsModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">×</button>
-            </div>
-            <div class="overflow-y-auto flex-1 space-y-3 mb-4 pr-1" id="records-list"></div>
-            <div class="flex justify-between items-center pt-3 border-t dark:border-slate-700">
-                <button onclick="createNewRecord()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition">＋ 建立新觀課場次</button>
-                <button onclick="closeRecordsModal()" class="px-4 py-2.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">關閉</button>
-            </div>
-        </div>
-    </div>
-
     <script>
+        /**
+         * 應用程式全域狀態定義 (V4.0 支援分時段行為計數與照片持久化)
+         */
+        const STORAGE_KEY = 'obsFormState_v4.0';
+
         const defaultState = {
             obsCode: '',
             texts: { 
-                teachName: '', obsName: '', className: '', subject: '', date: '', goal: '', focusOther: '', praiseOther: '', inquiryOther: '', aiSummary: '',
-                dictRaw: '', dictFact: '', dictQuote: '', dictHighlight: ''
+                teachName: '', obsName: '', className: '', subject: '', date: '', goal: '', 
+                focusOther: '', praiseOther: '', inquiryOther: '', aiSummary: '',
+                dictFact: '', dictQuote: '', dictHighlight: ''
             },
             focusOptions: [
                 { id: 'f1', label: '四學模式的轉換時機與效果', checked: true },
@@ -497,7 +644,13 @@
             times: ['0-10\'', '10-20\'', '20-30\'', '30-40\''],
             energy: [3, 3, 3, 3],
             completion: [0, 0, 0, 0],
-            counts: { speak: 0, ask: 0, help: 0, show: 0 },
+            // V4.0 升級：改為陣列儲存四個時段各自的行为次數
+            periodCounts: {
+                speak: [0, 0, 0, 0],
+                ask:   [0, 0, 0, 0],
+                help:  [0, 0, 0, 0],
+                show:  [0, 0, 0, 0]
+            },
             evidence: {
                 "主動發言": 0, "同儕討論": 0, "數位操作": 0, "提出問題": 0,
                 "分析比較": 0, "提出證據": 0, "解決問題": 0, "創意表現": 0,
@@ -505,18 +658,94 @@
             },
             evidenceSelection: {},
             modes: ['導', '導', '導', '導'],
+            photos: [], // 儲存壓縮後的 Base64 圖片與說明
             currentProgressPeriod: 0
         };
 
         let state = JSON.parse(JSON.stringify(defaultState));
-        let photos = [];
         const charts = { energy: null, evidence: null };
         let saveTimeout = null;
         let recognition = null;
         let isRecording = false;
 
+        // 計時器變數
+        let timerInterval = null;
+        let timerSeconds = 0;
+        let isTimerRunning = false;
+
+        /**
+         * 自訂 Toast 通知系統 (取代原生 alert)
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-emerald-800 text-white border-emerald-700',
+                error: 'bg-red-700 text-white border-red-600',
+                warning: 'bg-amber-700 text-white border-amber-600',
+                info: 'bg-slate-800 text-white border-slate-700'
+            };
+
+            const icons = { success: '✅', error: '❌', warning: '⚠️', info: '💡' };
+
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2.5 transform translate-y-4 opacity-0 transition-all duration-300 pointer-events-auto max-w-sm`;
+            toast.innerHTML = `<span>${icons[type] || icons.info}</span><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        /**
+         * 自訂確認對話框 Modal (取代原生 confirm)
+         */
+        let modalCallback = null;
+        function openModal(title, desc, onConfirm) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            modalCallback = onConfirm;
+            
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('custom-modal-box');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            requestAnimationFrame(() => {
+                box.classList.remove('scale-95', 'opacity-0');
+                box.classList.add('scale-100', 'opacity-100');
+            });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            const box = document.getElementById('custom-modal-box');
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                modalCallback = null;
+            }, 200);
+        }
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+            if (typeof modalCallback === 'function') modalCallback();
+            closeModal();
+        });
+
+        /**
+         * 產生唯一觀課代碼
+         */
         function generateObsCode() {
-            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let result = 'OBS-';
             for (let i = 0; i < 4; i++) {
                 result += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -524,114 +753,100 @@
             return result;
         }
 
+        /**
+         * 文字框高度自動延展
+         */
         function autoResize(textarea) {
+            if (!textarea) return;
             textarea.style.height = 'auto';
-            textarea.style.height = textarea.scrollHeight + 'px';
+            textarea.style.height = (textarea.scrollHeight + 2) + 'px';
         }
 
         function initTextareas() {
             document.querySelectorAll('textarea').forEach(ta => {
-                if(ta.value) autoResize(ta);
+                if (ta.value) autoResize(ta);
             });
         }
 
-        function toggleDarkMode() {
-            const html = document.documentElement;
-            if (html.classList.contains('dark')) {
-                html.classList.remove('dark');
-                localStorage.setItem('obsTheme', 'light');
+        /**
+         * 課堂計時器控制邏輯
+         */
+        function toggleTimer() {
+            const btn = document.getElementById('btn-timer-toggle');
+            if (isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                btn.innerText = '繼續';
+                btn.classList.replace('bg-amber-600', 'bg-[#1b4332]');
             } else {
-                html.classList.add('dark');
-                localStorage.setItem('obsTheme', 'dark');
-            }
-            renderCharts();
-        }
-
-        function toggleSectionCollapse(id, btn) {
-            const el = document.getElementById(id);
-            if (el.style.display === 'none') {
-                el.style.display = 'grid';
-                btn.innerText = '收合';
-            } else {
-                el.style.display = 'none';
-                btn.innerText = '展開';
+                isTimerRunning = true;
+                btn.innerText = '暫停';
+                btn.classList.replace('bg-[#1b4332]', 'bg-amber-600');
+                timerInterval = setInterval(() => {
+                    timerSeconds++;
+                    updateTimerDisplay();
+                }, 1000);
             }
         }
 
-        function showCustomModal(title, desc, onConfirm, showCancel = true) {
-            document.getElementById('modal-title').innerText = title;
-            document.getElementById('modal-desc').innerText = desc;
-            const cancelBtn = document.getElementById('modal-cancel-btn');
-            cancelBtn.style.display = showCancel ? 'block' : 'none';
-            const confirmBtn = document.getElementById('modal-confirm-btn');
-            confirmBtn.onclick = () => {
-                closeModal();
-                if (onConfirm) onConfirm();
-            };
-            document.getElementById('custom-modal').classList.remove('hidden');
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerSeconds = 0;
+            const btn = document.getElementById('btn-timer-toggle');
+            btn.innerText = '開始';
+            btn.classList.remove('bg-amber-600');
+            btn.classList.add('bg-[#1b4332]');
+            updateTimerDisplay();
         }
 
-        function closeModal() {
-            document.getElementById('custom-modal').classList.add('hidden');
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            document.getElementById('timer-display').innerText = 
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            
+            const badge = document.getElementById('timer-stage-badge');
+            let stageIdx = Math.min(Math.floor(mins / 10), 3);
+            const stageNames = ["第 1 階段 (0-10')", "第 2 階段 (10-20')", "第 3 階段 (20-30')", "第 4 階段 (30-40')"];
+            badge.innerText = mins >= 40 ? "已達 40 分鐘" : stageNames[stageIdx];
+            
+            // 每滿 10 分鐘給予輕量提示
+            if (secs === 0 && (mins === 10 || mins === 20 || mins === 30 || mins === 40)) {
+                showToast(`課堂時間已達 ${mins} 分鐘，請留意切換觀察時段！`, 'info');
+            }
         }
 
-        function openRecordsModal() {
-            renderRecordsList();
-            document.getElementById('records-modal').classList.remove('hidden');
-        }
-
-        function closeRecordsModal() {
-            document.getElementById('records-modal').classList.add('hidden');
-        }
-
-        function getRecordsIndex() {
-            try {
-                return JSON.parse(localStorage.getItem('obsRecordsIndex_v3.3')) || [];
-            } catch(e) { return []; }
-        }
-
-        function saveRecordsIndex(index) {
-            localStorage.setItem('obsRecordsIndex_v3.3', JSON.stringify(index));
-        }
-
+        /**
+         * 讀取與儲存本機資料
+         */
         function loadData() {
-            const currentCode = localStorage.getItem('obsCurrentCode_v3.3');
-            let saved = null;
-            if (currentCode) {
-                saved = localStorage.getItem('obsState_' + currentCode);
-            }
-            if (!saved) {
-                const index = getRecordsIndex();
-                if (index.length > 0) {
-                    localStorage.setItem('obsCurrentCode_v3.3', index[0]);
-                    saved = localStorage.getItem('obsState_' + index[0]);
-                }
-            }
-
+            const saved = localStorage.getItem(STORAGE_KEY);
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
-                    state = { ...defaultState, ...parsed };
-                } catch (e) { console.error("Data parse error", e); }
+                    state = { 
+                        ...defaultState, 
+                        ...parsed,
+                        texts: { ...defaultState.texts, ...(parsed.texts || {}) },
+                        periodCounts: { ...defaultState.periodCounts, ...(parsed.periodCounts || {}) },
+                        photos: parsed.photos || []
+                    };
+                    if (!state.obsCode) state.obsCode = generateObsCode();
+                } catch (e) { 
+                    console.error("Data parse error", e); 
+                }
             } else {
                 state.obsCode = generateObsCode();
-                registerCurrentCode(state.obsCode);
+                // 預設填入今日日期
+                const today = new Date().toISOString().split('T')[0];
+                state.texts.date = today;
             }
-
-            applyStateToUI();
+            applyStateToDOM();
         }
 
-        function registerCurrentCode(code) {
-            localStorage.setItem('obsCurrentCode_v3.3', code);
-            let index = getRecordsIndex();
-            if (!index.includes(code)) {
-                index.unshift(code);
-                saveRecordsIndex(index);
-            }
-        }
-
-        function applyStateToUI() {
-            document.getElementById('obs-code').innerText = state.obsCode || generateObsCode();
+        function applyStateToDOM() {
+            document.getElementById('obs-code').innerText = state.obsCode;
             document.getElementById('input-teach-name').value = state.texts.teachName || '';
             document.getElementById('input-obs-name').value = state.texts.obsName || '';
             document.getElementById('input-class').value = state.texts.className || '';
@@ -643,7 +858,6 @@
             document.getElementById('input-inquiry-other').value = state.texts.inquiryOther || '';
             document.getElementById('input-ai-summary').value = state.texts.aiSummary || '';
             
-            document.getElementById('dict-raw').value = state.texts.dictRaw || '';
             document.getElementById('dict-fact').value = state.texts.dictFact || '';
             document.getElementById('dict-quote').value = state.texts.dictQuote || '';
             document.getElementById('dict-highlight').value = state.texts.dictHighlight || '';
@@ -664,18 +878,19 @@
                 state.texts.inquiryOther = document.getElementById('input-inquiry-other').value;
                 state.texts.aiSummary = document.getElementById('input-ai-summary').value;
                 
-                state.texts.dictRaw = document.getElementById('dict-raw').value;
                 state.texts.dictFact = document.getElementById('dict-fact').value;
                 state.texts.dictQuote = document.getElementById('dict-quote').value;
                 state.texts.dictHighlight = document.getElementById('dict-highlight').value;
 
-                if (!state.obsCode) state.obsCode = generateObsCode();
-                registerCurrentCode(state.obsCode);
-                localStorage.setItem('obsState_' + state.obsCode, JSON.stringify(state));
-                
-                const indicator = document.getElementById('save-indicator');
-                indicator.style.opacity = '1';
-                setTimeout(() => { indicator.style.opacity = '0'; }, 2000);
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    const indicator = document.getElementById('save-indicator');
+                    indicator.style.opacity = '1';
+                    setTimeout(() => { indicator.style.opacity = '0'; }, 1800);
+                } catch (err) {
+                    console.warn("LocalStorage 容量已滿，無法儲存更多照片", err);
+                    showToast("瀏覽器暫存空間已滿，建議先匯出備份或減少照片數量", "warning");
+                }
             };
 
             if (immediate) {
@@ -683,113 +898,97 @@
                 doSave();
             } else {
                 clearTimeout(saveTimeout);
-                saveTimeout = setTimeout(doSave, 800);
+                saveTimeout = setTimeout(doSave, 600);
             }
         }
 
-        function createNewRecord() {
-            showCustomModal("建立新場次", "確定要建立一個全新的觀課場次嗎？當前未儲存的內容將會切換至新紀錄。", () => {
-                state = JSON.parse(JSON.stringify(defaultState));
-                state.obsCode = generateObsCode();
-                photos = [];
-                registerCurrentCode(state.obsCode);
-                localStorage.setItem('obsState_' + state.obsCode, JSON.stringify(state));
-                applyStateToUI();
-                initApp();
-                closeRecordsModal();
-            });
-        }
-
-        function renderRecordsList() {
-            const listContainer = document.getElementById('records-list');
-            listContainer.innerHTML = '';
-            const index = getRecordsIndex();
-            const currentCode = localStorage.getItem('obsCurrentCode_v3.3');
-
-            if (index.length === 0) {
-                listContainer.innerHTML = `<p class="text-center text-slate-400 py-8 text-sm">尚無歷史觀課場次</p>`;
-                return;
-            }
-
-            index.forEach(code => {
-                let recData = null;
-                try { recData = JSON.parse(localStorage.getItem('obsState_' + code)); } catch(e) {}
-                const title = recData ? `${recData.texts.teachName || '未命名教師'} - ${recData.texts.subject || '未設定科目'} (${recData.texts.className || '未設定班級'})` : '觀課紀錄';
-                const date = recData && recData.texts.date ? recData.texts.date : '未填寫日期';
-                const isCurrent = (code === currentCode);
-
-                const div = document.createElement('div');
-                div.className = `p-4 rounded-2xl border flex items-center justify-between transition ${isCurrent ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700'}`;
-                div.innerHTML = `
-                    <div>
-                        <div class="flex items-center gap-2 mb-1">
-                            <span class="text-xs font-mono font-bold text-slate-500">${code}</span>
-                            ${isCurrent ? '<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full">當前檢視</span>' : ''}
-                        </div>
-                        <p class="text-sm font-bold text-slate-800 dark:text-slate-100">${title}</p>
-                        <p class="text-xs text-slate-400 mt-0.5">${date}</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        ${!isCurrent ? `<button onclick="switchRecord('${code}')" class="px-3 py-1.5 bg-[#1b4332] text-white rounded-xl text-xs font-bold">切換</button>` : ''}
-                        <button onclick="deleteRecord('${code}')" class="px-3 py-1.5 bg-red-100 text-red-600 rounded-xl text-xs font-bold hover:bg-red-200">刪除</button>
-                    </div>
-                `;
-                listContainer.appendChild(div);
-            });
-        }
-
-        function switchRecord(code) {
-            localStorage.setItem('obsCurrentCode_v3.3', code);
-            loadData();
-            initApp();
-            closeRecordsModal();
-        }
-
-        function deleteRecord(code) {
-            showCustomModal("刪除確認", `確定要刪除觀課場次 [${code}] 嗎？此動作無法復原。`, () => {
-                localStorage.removeItem('obsState_' + code);
-                let index = getRecordsIndex();
-                index = index.filter(c => c !== code);
-                saveRecordsIndex(index);
-                if (index.length > 0) {
-                    localStorage.setItem('obsCurrentCode_v3.3', index[0]);
-                    loadData();
-                } else {
-                    state = JSON.parse(JSON.stringify(defaultState));
-                    state.obsCode = generateObsCode();
-                    registerCurrentCode(state.obsCode);
-                    applyStateToUI();
+        function requestClearData() {
+            openModal(
+                "確定要清除所有觀課紀錄嗎？",
+                "此動作將會清空目前所有的文字、計數數據與現場照片，並產生一組新的觀課代碼。建議先點擊「備份紀錄」保存檔案。",
+                () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    location.reload();
                 }
-                initApp();
-                renderRecordsList();
-            });
+            );
         }
 
+        /**
+         * 備份與還原 JSON 檔案
+         */
+        function exportJSONBackup() {
+            saveData(true);
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}-備份.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("完整觀課備份檔已下載", "success");
+        }
+
+        function importJSONBackup(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!imported.periodCounts || !imported.texts) {
+                        throw new Error("格式不符");
+                    }
+                    state = { ...defaultState, ...imported };
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    applyStateToDOM();
+                    buildObsTable();
+                    renderCheckboxes('focus-container', state.focusOptions, 'focusOptions');
+                    renderCheckboxes('praise-container', state.praiseOptions, 'praiseOptions');
+                    renderCheckboxes('inquiry-container', state.inquiryOptions, 'inquiryOptions');
+                    renderGallery();
+                    updateAllTotalsAndCharts();
+                    initTextareas();
+                    showToast("觀課紀錄已成功還原！", "success");
+                } catch (err) {
+                    showToast("匯入失敗：檔案格式不正確或已損毀", "error");
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        /**
+         * 頁籤切換
+         */
         function showTab(id, btn, skipScroll = false) {
             document.querySelectorAll('.section-card').forEach(s => {
                 s.classList.remove('active');
                 s.style.display = ''; 
                 s.style.opacity = '';
             });
+            
             document.querySelectorAll('.nav-btn').forEach(b => {
                 b.classList.remove('nav-active');
                 b.classList.add('text-slate-500'); 
             });
+            
             document.getElementById('sec-' + id).classList.add('active');
+            
             if (btn) {
                 btn.classList.add('nav-active');
                 btn.classList.remove('text-slate-500'); 
             }
+            
             if (!skipScroll) {
                 const navElement = document.querySelector('nav');
                 if (navElement) {
                     window.scrollTo({ top: navElement.offsetTop - 10, behavior: 'smooth' });
-                } else {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
             }
+            
             setTimeout(() => {
-                renderCharts();
+                updateAllTotalsAndCharts();
                 initTextareas();
             }, 50);
         }
@@ -805,7 +1004,7 @@
             dataArray.forEach((opt, idx) => {
                 const label = document.createElement('label');
                 label.className = "option-chip";
-                label.innerHTML = `<input type="checkbox" ${opt.checked ? 'checked' : ''} onchange="toggleOption('${stateKey}', ${idx}, this.checked); saveData()"> <span class="text-slate-700 dark:text-slate-200">${opt.label}</span>`;
+                label.innerHTML = `<input type="checkbox" ${opt.checked ? 'checked' : ''} onchange="toggleOption('${stateKey}', ${idx}, this.checked); saveData()"> <span class="text-slate-700 font-medium">${opt.label}</span>`;
                 container.appendChild(label);
             });
         }
@@ -815,7 +1014,7 @@
         function updateMode(index, value) { 
             state.modes[index] = value; 
             updateProgress(index);
-            renderCharts(); 
+            updateAllTotalsAndCharts(); 
             saveData();
         }
         
@@ -825,109 +1024,116 @@
             document.getElementById('obs-progress').style.width = percentage + '%';
         }
 
-        function addCnt(type) {
-            state.counts[type]++;
-            document.getElementById('live-' + type).innerText = state.counts[type];
-            renderCharts();
+        /**
+         * 分時段行為計數增減 (支援誤觸扣回)
+         */
+        function changePeriodCnt(periodIdx, type, delta) {
+            const currentVal = state.periodCounts[type][periodIdx] || 0;
+            const nextVal = Math.max(0, currentVal + delta);
+            state.periodCounts[type][periodIdx] = nextVal;
+            
+            // 更新單格顯示
+            const cellSpan = document.getElementById(`cnt-${periodIdx}-${type}`);
+            if (cellSpan) cellSpan.innerText = nextVal;
+
+            updateProgress(periodIdx);
+            updateAllTotalsAndCharts();
             saveData();
         }
 
-        function initApp() {
-            if (localStorage.getItem('obsTheme') === 'dark') {
-                document.documentElement.classList.add('dark');
-            }
+        function getTotalCounts() {
+            return {
+                speak: state.periodCounts.speak.reduce((a, b) => a + b, 0),
+                ask: state.periodCounts.ask.reduce((a, b) => a + b, 0),
+                help: state.periodCounts.help.reduce((a, b) => a + b, 0),
+                show: state.periodCounts.show.reduce((a, b) => a + b, 0)
+            };
+        }
 
-            renderCheckboxes('focus-container', state.focusOptions, 'focusOptions');
-            renderCheckboxes('praise-container', state.praiseOptions, 'praiseOptions');
-            renderCheckboxes('inquiry-container', state.inquiryOptions, 'inquiryOptions');
-
-            updateProgress(state.currentProgressPeriod);
-
-            if ('webkitSpeechRecognition' in window) {
-                recognition = new webkitSpeechRecognition();
-                recognition.continuous = true;
-                recognition.interimResults = true;
-                recognition.lang = 'zh-TW';
-
-                recognition.onstart = function() {
-                    isRecording = true;
-                    const btn = document.getElementById('btn-dictate');
-                    btn.classList.add('recording-active');
-                    document.getElementById('dictate-text').innerText = "錄音中... (點擊停止)";
-                };
-                recognition.onresult = function(event) {
-                    let transcript = '';
-                    for (let i = event.resultIndex; i < event.results.length; ++i) {
-                        if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
-                    }
-                    if (transcript) {
-                        const rawBox = document.getElementById('dict-raw');
-                        rawBox.value += (rawBox.value ? ' ' : '') + transcript;
-                        autoResize(rawBox);
-                        saveData();
-                    }
-                };
-                recognition.onerror = function(event) { stopDictation(); };
-                recognition.onend = function() { if (isRecording) stopDictation(); };
-            } else {
-                document.getElementById('btn-dictate').style.display = 'none';
-            }
-
+        /**
+         * 建立實時觀課四時段表格
+         */
+        function buildObsTable() {
             const tbody = document.getElementById('obs-tbody');
             tbody.innerHTML = '';
             const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
 
+            const countMeta = [
+                { key: 'speak', label: '發言', bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', hover: 'hover:bg-blue-100' },
+                { key: 'ask',   label: '提問', bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-700', hover: 'hover:bg-indigo-100' },
+                { key: 'help',  label: '互助', bg: 'bg-teal-50', border: 'border-teal-200', text: 'text-teal-700', hover: 'hover:bg-teal-100' },
+                { key: 'show',  label: '發表', bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-700', hover: 'hover:bg-purple-100' }
+            ];
+
             state.times.forEach((t, i) => {
                 const tr = document.createElement('tr');
-                tr.className = "border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50/50 dark:hover:bg-slate-900/50 transition-colors";
+                tr.className = "border-b border-slate-100 hover:bg-slate-50/60 transition-colors";
                 
+                // 學習證據多選格
                 const evidenceHTML = Object.keys(state.evidence).map(k => {
                     const chkId = `${i}-${k}`;
                     const isChecked = state.evidenceSelection[chkId] ? 'checked' : '';
                     const isHighLevel = highLevelThinking.includes(k);
-                    const bgClass = isHighLevel ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700';
-                    const textClass = isHighLevel ? 'text-amber-800 dark:text-amber-300' : 'text-slate-600 dark:text-slate-300';
-                    const badge = isHighLevel ? '<span class="text-[8px] text-amber-500 ml-0.5" title="高層次思考">★</span>' : '';
+                    const bgClass = isHighLevel ? 'bg-amber-50/80 border-amber-200 hover:bg-amber-100' : 'bg-white border-slate-200 hover:bg-slate-50';
+                    const textClass = isHighLevel ? 'text-amber-900' : 'text-slate-600';
+                    const badge = isHighLevel ? '<span class="text-[9px] text-amber-500 ml-0.5" title="高層次思考">★</span>' : '';
                     
                     return `
-                        <label class="flex items-center gap-1 text-[10px] md:text-xs border p-1 rounded-lg cursor-pointer transition-all ${bgClass}">
-                            <input type="checkbox" class="ev-chk w-3 h-3 accent-[#1b4332]" data-period="${i}" data-key="${k}" ${isChecked}> 
+                        <label class="flex items-center gap-1.5 text-[11px] border px-2 py-1.5 rounded-lg cursor-pointer transition-all ${bgClass}">
+                            <input type="checkbox" class="ev-chk w-3.5 h-3.5 accent-[#1b4332]" data-period="${i}" data-key="${k}" ${isChecked}> 
                             <span class="truncate font-medium ${textClass}">${k}${badge}</span>
                         </label>
                     `;
                 }).join('');
 
+                // 分時段行為計數按鈕組 (含 +1 與 -1 修正鈕)
+                const countersHTML = countMeta.map(m => {
+                    const val = state.periodCounts[m.key][i] || 0;
+                    return `
+                        <div class="flex items-stretch rounded-xl border ${m.border} ${m.bg} overflow-hidden shadow-xs">
+                            <button type="button" onclick="changePeriodCnt(${i}, '${m.key}', 1)" class="counter-btn flex-1 py-2 px-1.5 text-xs font-bold ${m.text} ${m.hover} flex items-center justify-center gap-1">
+                                <span>+${m.label}</span>
+                                <span id="cnt-${i}-${m.key}" class="bg-white/90 px-1.5 py-0.5 rounded-md text-[11px] font-black shadow-2xs">${val}</span>
+                            </button>
+                            <button type="button" onclick="changePeriodCnt(${i}, '${m.key}', -1)" class="no-print px-2 text-slate-400 hover:text-red-600 hover:bg-white/60 border-l ${m.border} text-xs font-bold transition" title="減少 1 次">−</button>
+                        </div>
+                    `;
+                }).join('');
+
                 tr.innerHTML = `
-                    <td class="p-3 md:p-4 text-xs md:text-sm font-bold text-slate-500 dark:text-slate-400">${t}</td>
-                    <td class="p-3 md:p-4">
+                    <td class="p-3.5 text-xs md:text-sm font-black text-slate-600">${t}</td>
+                    <td class="p-3.5">
                         <div class="flex flex-col gap-1.5">
                             ${['自', '導', '共', '互'].map(m => `
-                                <label><input type="radio" name="m-${i}" value="${m}" class="hidden mode-radio" ${state.modes[i]===m?'checked':''}><span class="mode-label py-1">${m}學</span></label>
+                                <label><input type="radio" name="m-${i}" value="${m}" class="hidden mode-radio" ${state.modes[i]===m?'checked':''}><span class="mode-label">${m}學</span></label>
                             `).join('')}
                         </div>
                     </td>
-                    <td class="p-3 md:p-4">
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-1.5">
+                    <td class="p-3.5">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
                             ${evidenceHTML}
                         </div>
                     </td>
-                    <td class="p-3 md:p-4 no-print text-center">
-                        <div class="grid grid-cols-2 gap-1.5">
-                            <button onclick="addCnt('speak')" class="counter-btn bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 rounded-lg py-2 text-xs font-bold shadow-sm">+發言</button>
-                            <button onclick="addCnt('ask')" class="counter-btn bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded-lg py-2 text-xs font-bold shadow-sm">+提問</button>
-                            <button onclick="addCnt('help')" class="counter-btn bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-700 dark:text-teal-300 rounded-lg py-2 text-xs font-bold shadow-sm">+互助</button>
-                            <button onclick="addCnt('show')" class="counter-btn bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 rounded-lg py-2 text-xs font-bold shadow-sm">+發表</button>
+                    <td class="p-3.5">
+                        <div class="grid grid-cols-2 gap-2">
+                            ${countersHTML}
                         </div>
                     </td>
-                    <td class="p-3 md:p-4">
-                        <div class="flex flex-col gap-3">
+                    <td class="p-3.5">
+                        <div class="flex flex-col gap-3.5">
                             <div>
-                                <div class="flex items-center justify-between text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-bold mb-1"><span>能量</span><span id="e-val-${i}" class="text-[#1b4332] dark:text-[#52b788] bg-[#1b4332]/10 dark:bg-[#52b788]/20 px-2 py-0.5 rounded-full">${state.energy[i]}</span></div>
-                                <input type="range" min="1" max="5" value="${state.energy[i]}" class="w-full accent-[#1b4332]" oninput="state.energy[${i}]=parseInt(this.value); document.getElementById('e-val-${i}').innerText=this.value; updateProgress(${i}); renderCharts(); saveData()">
+                                <div class="flex items-center justify-between text-[11px] text-slate-600 font-bold mb-1">
+                                    <span>專注能量</span>
+                                    <span id="e-val-${i}" class="text-[#1b4332] bg-emerald-100 px-2 py-0.5 rounded-full font-black">${state.energy[i]} / 5</span>
+                                </div>
+                                <input type="range" min="1" max="5" value="${state.energy[i]}" class="w-full accent-[#1b4332] cursor-pointer" oninput="state.energy[${i}]=parseInt(this.value); document.getElementById('e-val-${i}').innerText=this.value+' / 5'; updateProgress(${i}); updateAllTotalsAndCharts(); saveData()">
                             </div>
                             <div>
-                                <div class="flex items-center justify-between text-[10px] md:text-xs text-slate-500 dark:text-slate-400 font-bold mb-1"><span>完成率</span><span id="c-val-${i}" class="text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 rounded-full">${state.completion[i]}%</span></div>
-                                <input type="range" min="0" max="100" step="10" value="${state.completion[i]}" class="w-full accent-amber-500" oninput="state.completion[${i}]=parseInt(this.value); document.getElementById('c-val-${i}').innerText=this.value+'%'; updateProgress(${i}); renderCharts(); saveData()">
+                                <div class="flex items-center justify-between text-[11px] text-slate-600 font-bold mb-1">
+                                    <span>任務完成</span>
+                                    <span id="c-val-${i}" class="text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full font-black">${state.completion[i]}%</span>
+                                </div>
+                                <input type="range" min="0" max="100" step="10" value="${state.completion[i]}" class="w-full accent-amber-500 cursor-pointer" oninput="state.completion[${i}]=parseInt(this.value); document.getElementById('c-val-${i}').innerText=this.value+'%'; updateProgress(${i}); updateAllTotalsAndCharts(); saveData()">
                             </div>
                         </div>
                     </td>
@@ -938,7 +1144,57 @@
                     r.addEventListener('change', (e) => { updateMode(i, e.target.value); });
                 });
             });
+        }
 
+        function initApp() {
+            loadData();
+            
+            renderCheckboxes('focus-container', state.focusOptions, 'focusOptions');
+            renderCheckboxes('praise-container', state.praiseOptions, 'praiseOptions');
+            renderCheckboxes('inquiry-container', state.inquiryOptions, 'inquiryOptions');
+
+            updateProgress(state.currentProgressPeriod);
+            buildObsTable();
+            renderGallery();
+
+            // 初始化語音辨識
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'zh-TW';
+
+                recognition.onstart = function() {
+                    isRecording = true;
+                    const btn = document.getElementById('btn-dictate');
+                    btn.classList.add('recording-active');
+                    document.getElementById('dictate-text').innerText = "錄音辨識中... (點擊停止)";
+                };
+
+                recognition.onresult = function(event) {
+                    let finalTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+                    }
+                    if (finalTranscript) simulateAIClassification(finalTranscript);
+                };
+
+                recognition.onerror = function(event) {
+                    console.error("Speech recognition error", event.error);
+                    showToast("語音辨識中斷或未授權麥克風", "warning");
+                    stopDictation();
+                };
+
+                recognition.onend = function() {
+                    if (isRecording) stopDictation();
+                };
+            } else {
+                const btn = document.getElementById('btn-dictate');
+                if (btn) btn.style.display = 'none';
+            }
+
+            // 監聽學習證據勾選變化
             document.addEventListener('change', (e) => {
                 if (e.target.classList.contains('ev-chk')) {
                     const period = e.target.dataset.period;
@@ -949,17 +1205,14 @@
                     for (let p = 0; p < 4; p++) {
                         if (state.evidenceSelection[`${p}-${key}`]) state.evidence[key]++;
                     }
+                    
                     updateProgress(parseInt(period));
-                    renderCharts();
+                    updateAllTotalsAndCharts();
                     saveData();
                 }
             });
 
-            ['speak', 'ask', 'help', 'show'].forEach(t => {
-                document.getElementById('live-' + t).innerText = state.counts[t];
-            });
-
-            renderCharts();
+            updateAllTotalsAndCharts();
             setTimeout(initTextareas, 100);
         }
 
@@ -967,148 +1220,111 @@
             if (isRecording) stopDictation(); else startDictation();
         }
 
-        function startDictation() { if (recognition) recognition.start(); }
+        function startDictation() { 
+            if (recognition) {
+                try { recognition.start(); } catch(e) {}
+            } 
+        }
 
         function stopDictation() {
             if (recognition) {
                 isRecording = false;
-                recognition.stop();
+                try { recognition.stop(); } catch(e) {}
                 const btn = document.getElementById('btn-dictate');
                 btn.classList.remove('recording-active');
-                document.getElementById('dictate-text').innerText = "開始錄音";
+                document.getElementById('dictate-text').innerText = "開始語音速記";
             }
         }
 
-        // --- Gemini API 智慧語音筆記分類與潤飾 ---
-        async function processDictationWithAI() {
-            const rawText = document.getElementById('dict-raw').value;
-            if (!rawText.trim()) {
-                showCustomModal("提示", "請先透過語音錄製或直接在草稿區輸入觀課觀察筆記內容。");
-                return;
+        function simulateAIClassification(text) {
+            const factBox = document.getElementById('dict-fact');
+            const quoteBox = document.getElementById('dict-quote');
+            const highlightBox = document.getElementById('dict-highlight');
+            
+            const timeTag = `[${document.getElementById('timer-display').innerText}] `;
+
+            if (text.includes("說") || text.includes("問") || text.includes("表示") || text.includes("回答")) {
+                quoteBox.value += (quoteBox.value ? '\n' : '') + `• ${timeTag}${text}`;
+                autoResize(quoteBox);
+            } else if (text.includes("很棒") || text.includes("優秀") || text.includes("創意") || text.includes("解決") || text.includes("亮點") || text.includes("主動")) {
+                highlightBox.value += (highlightBox.value ? '\n' : '') + `• ${timeTag}${text}`;
+                autoResize(highlightBox);
+            } else {
+                factBox.value += (factBox.value ? '\n' : '') + `• ${timeTag}${text}`;
+                autoResize(factBox);
             }
-
-            const btn = document.getElementById('btn-ai-process');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-2 inline" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Gemini AI 智慧解析中...`;
-            btn.classList.add('opacity-80', 'pointer-events-none');
-
-            const systemPrompt = "你是一位專業的國小觀課輔導員與教育數據分析師。請將以下教師口述或隨筆的觀課原始筆記進行深度整理，濾除贅字（如「然後」、「就是」），並精確分類為三大類：1. 教學事實 (dictFact)；2. 關鍵語句摘錄 (dictQuote)；3. 學生亮點 (dictHighlight)。請以 JSON 格式回傳。";
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-            const payload = {
-                contents: [{ parts: [{ text: `請整理以下觀課筆記：\n${rawText}` }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            dictFact: { type: "STRING", description: "教學活動流程、班級經營與客觀事實紀錄" },
-                            dictQuote: { type: "STRING", description: "師生對話、提問與關鍵語句摘錄" },
-                            dictHighlight: { type: "STRING", description: "學生優異表現、高層次思考或亮點" }
-                        },
-                        propertyOrdering: ["dictFact", "dictQuote", "dictHighlight"]
-                    }
-                }
-            };
-
-            try {
-                const response = await fetchWithRetry(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const result = await response.json();
-                const candidate = result.candidates?.[0];
-                if (candidate && candidate.content?.parts?.[0]?.text) {
-                    const parsed = JSON.parse(candidate.content.parts[0].text);
-                    document.getElementById('dict-fact').value = parsed.dictFact || '';
-                    document.getElementById('dict-quote').value = parsed.dictQuote || '';
-                    document.getElementById('dict-highlight').value = parsed.dictHighlight || '';
-                    
-                    autoResize(document.getElementById('dict-fact'));
-                    autoResize(document.getElementById('dict-quote'));
-                    autoResize(document.getElementById('dict-highlight'));
-                    saveData();
-                    showCustomModal("解析成功", "Gemini AI 已成功將語音筆記智慧分類至對應欄位！");
-                } else {
-                    throw new Error("Invalid response");
-                }
-            } catch (e) {
-                console.error("Gemini API Error:", e);
-                showCustomModal("解析提示", "AI 智慧解析時發生網路連線或回應錯誤，已保留您的原始逐字稿，可手動調整。");
-            } finally {
-                btn.innerHTML = originalText;
-                btn.classList.remove('opacity-80', 'pointer-events-none');
-            }
+            saveData();
         }
 
-        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
-            try {
-                const res = await fetch(url, options);
-                if (!res.ok && retries > 0) throw new Error(`HTTP error ${res.status}`);
-                return res;
-            } catch (err) {
-                if (retries > 0) {
-                    await new Promise(r => setTimeout(r, delay));
-                    return fetchWithRetry(url, options, retries - 1, delay * 2);
-                }
-                throw err;
-            }
-        }
-
-        function renderCharts() {
+        /**
+         * 更新儀表板數據與圖表
+         */
+        function updateAllTotalsAndCharts() {
+            const totals = getTotalCounts();
             ['speak', 'ask', 'help', 'show'].forEach(t => {
-                document.getElementById('stat-' + t).innerText = state.counts[t];
+                document.getElementById('live-' + t).innerText = totals[t];
+                document.getElementById('stat-' + t).innerText = totals[t];
             });
             
             const avgComp = Math.round(state.completion.reduce((a,b)=>a+b, 0)/4);
             document.getElementById('stat-comp').innerText = avgComp + '%';
 
+            // 計算四學模式佔比
             const modeCounts = { '自': 0, '導': 0, '共': 0, '互': 0 };
             state.modes.forEach(m => modeCounts[m]++);
+            
+            document.getElementById('mode-pct-self').innerText = `${modeCounts['自'] * 25}%`;
+            document.getElementById('mode-pct-guide').innerText = `${modeCounts['導'] * 25}%`;
+            document.getElementById('mode-pct-co').innerText = `${modeCounts['共'] * 25}%`;
+            document.getElementById('mode-pct-inter').innerText = `${modeCounts['互'] * 25}%`;
+
             let maxM = '導', maxV = -1;
             for(let k in modeCounts) { if(modeCounts[k] > maxV) { maxV = modeCounts[k]; maxM = k; } }
             
-            document.getElementById('ai-mode-self').checked = (maxM === '自');
-            document.getElementById('ai-mode-guide').checked = (maxM === '導');
-            document.getElementById('ai-mode-co').checked = (maxM === '共');
-            document.getElementById('ai-mode-inter').checked = (maxM === '互');
+            document.getElementById('ai-mode-self').checked = (modeCounts['自'] > 0);
+            document.getElementById('ai-mode-guide').checked = (modeCounts['導'] > 0);
+            document.getElementById('ai-mode-co').checked = (modeCounts['共'] > 0);
+            document.getElementById('ai-mode-inter').checked = (modeCounts['互'] > 0);
             
-            const modeNames = { '自': '自主學習模式', '導': '教師導學模式', '共': '組內共學模式', '互': '組間互學模式' };
+            const modeNames = { '自': '自主學習為主', '導': '教師導學為主', '共': '組內共學為主', '互': '組間互學為主' };
             document.getElementById('ai-primary-text').innerText = modeNames[maxM];
             
+            // 計算綜合互動能量高峰時段 (結合能量分數與該時段互動行為次數)
             let maxIdx = 0;
-            state.energy.forEach((v, i) => { if(v > state.energy[maxIdx]) maxIdx = i; });
-            document.getElementById('ai-peak-text').innerText = state.times[maxIdx];
+            let maxScore = -1;
+            for (let i = 0; i < 4; i++) {
+                const periodInteractions = state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i];
+                const score = state.energy[i] * 2 + periodInteractions;
+                if (score > maxScore) {
+                    maxScore = score;
+                    maxIdx = i;
+                }
+            }
+            document.getElementById('ai-peak-text').innerText = `${state.times[maxIdx]} (能量 ${state.energy[maxIdx]})`;
 
+            // 動態結構診斷提示
             const insightBox = document.getElementById('ai-insight-box');
             let insightMsg = "";
             if (maxM === '自' && avgComp < 50) {
-                insightMsg = "💡 系統建議：觀察到本節課以「自學」為主，但整體任務完成率偏低，議課時可探討鷹架與時間分配是否適宜。";
-            } else if (maxM === '共' && state.counts.help < 3) {
-                insightMsg = "💡 系統建議：本節課多為「小組共學」，但互助行為較少，可與教師討論如何強化組內實質合作。";
-            } else if (maxM === '導' && state.counts.speak > 10) {
-                 insightMsg = "🌟 亮點提示：以「導學」為主且學生發言次數高，顯示教師提問能有效引發學生參與。";
-            }
-
-            if (insightMsg) {
-                insightBox.innerText = insightMsg;
-                insightBox.classList.remove('hidden');
+                insightMsg = "💡 結構診斷：觀察到本節課以「自學」為主，但整體任務完成率偏低，議課時可探討自學任務的學習單鷹架與時間分配是否適宜。";
+            } else if (maxM === '共' && totals.help < 3) {
+                insightMsg = "💡 結構診斷：本節課安排了較多「小組共學」，但互助行為紀錄較少，可與授課教師討論如何設計分工機制以促發實質互助。";
+            } else if (totals.speak + totals.ask >= 12) {
+                insightMsg = "🌟 亮點診斷：全堂課學生發言與提問總數高達 " + (totals.speak + totals.ask) + " 次，顯示課堂提問與對話氛圍極為活絡！";
             } else {
-                insightBox.classList.add('hidden');
+                insightMsg = "📊 結構診斷：教學節奏平穩推進，建議可進一步檢視「高層次思考」指標的分佈時段，作為議課對話切入點。";
             }
+            insightBox.innerText = insightMsg;
 
-            const isDark = document.documentElement.classList.contains('dark');
-            const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
-            const textColor = isDark ? '#94a3b8' : '#64748b';
+            // 繪製雙軸/複合趨勢圖：專注能量 + 各時段互動行為總次數
+            const periodInteractionTotals = [0, 1, 2, 3].map(i => 
+                state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i]
+            );
 
             const cfg = { 
                 maintainAspectRatio: false, 
                 responsive: true, 
-                animation: false, 
-                plugins: { legend: { display: false } } 
+                animation: false
             };
 
             const ctxE = document.getElementById('chart-energy').getContext('2d');
@@ -1117,34 +1333,49 @@
                 type: 'line',
                 data: {
                     labels: state.times,
-                    datasets: [{ 
-                        data: state.energy, 
-                        borderColor: '#8b5cf6', 
-                        backgroundColor: 'rgba(139, 92, 246, 0.15)', 
-                        fill: true, 
-                        tension: 0.4,
-                        pointRadius: 6,
-                        pointBackgroundColor: isDark ? '#1e293b' : '#fff',
-                        pointBorderColor: '#8b5cf6',
-                        pointBorderWidth: 2
-                    }]
+                    datasets: [
+                        { 
+                            label: '專注能量 (1-5分)',
+                            data: state.energy, 
+                            borderColor: '#8b5cf6', 
+                            backgroundColor: 'rgba(139, 92, 246, 0.12)', 
+                            fill: true, 
+                            tension: 0.35,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#8b5cf6',
+                            pointBorderWidth: 2.5,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: '互動行為總次',
+                            data: periodInteractionTotals,
+                            borderColor: '#059669',
+                            backgroundColor: '#059669',
+                            borderDash: [4, 4],
+                            tension: 0.2,
+                            pointRadius: 4,
+                            yAxisID: 'y1'
+                        }
+                    ]
                 },
                 options: { 
                     ...cfg, 
+                    plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
                     scales: { 
-                        y: { min: 0, max: 5, ticks: { stepSize: 1, color: textColor }, grid: { color: gridColor } }, 
-                        x: { ticks: { color: textColor }, grid: { display: false } } 
+                        y: { type: 'linear', position: 'left', min: 0, max: 5, ticks: { stepSize: 1 }, title: { display: true, text: '能量', font: { size: 10 } } }, 
+                        y1: { type: 'linear', position: 'right', min: 0, suggestedMax: 10, ticks: { stepSize: 2, precision: 0 }, grid: { drawOnChartArea: false }, title: { display: true, text: '次數', font: { size: 10 } } },
+                        x: { grid: { display: false } } 
                     } 
                 }
             });
 
+            // 繪製學習證據橫向長條圖
             const ctxV = document.getElementById('chart-evidence').getContext('2d');
             if (charts.evidence) charts.evidence.destroy();
             
-            const bgColors = Object.keys(state.evidence).map(k => {
-                const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
-                return highLevelThinking.includes(k) ? '#fbbf24' : (isDark ? '#34d399' : '#1b4332');
-            });
+            const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
+            const bgColors = Object.keys(state.evidence).map(k => highLevelThinking.includes(k) ? '#f59e0b' : '#1b4332');
 
             charts.evidence = new Chart(ctxV, {
                 type: 'bar',
@@ -1159,24 +1390,32 @@
                 options: { 
                     ...cfg, 
                     indexAxis: 'y', 
+                    plugins: { legend: { display: false } },
                     scales: { 
-                        x: { beginAtZero: true, ticks: { stepSize: 1, precision: 0, color: textColor }, grid: { color: gridColor } }, 
-                        y: { ticks: { color: textColor }, grid: { display: false } } 
+                        x: { beginAtZero: true, max: 4, ticks: { stepSize: 1, precision: 0 } }, 
+                        y: { grid: { display: false }, ticks: { font: { size: 11 } } } 
                     } 
                 }
             });
         }
 
+        /**
+         * 生成 AI 智能議課摘要草稿
+         */
         function generateAISummary() {
             const btn = document.getElementById('btn-generate-ai');
             const textArea = document.getElementById('input-ai-summary');
+            const originalHTML = btn.innerHTML;
             
-            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-2 inline" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> 運算中...`;
+            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-1 inline" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> 整合數據運算中...`;
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+            textArea.classList.add('ai-loading', 'bg-violet-50');
             
             setTimeout(() => {
                 const teach = state.texts.teachName || '授課教師';
                 const cls = state.texts.className || '該班級';
                 const sub = state.texts.subject || '本堂課';
+                const totals = getTotalCounts();
 
                 const modeCounts = { '自': 0, '導': 0, '共': 0, '互': 0 };
                 state.modes.forEach(m => modeCounts[m]++);
@@ -1184,92 +1423,155 @@
                 for(let k in modeCounts) { if(modeCounts[k] > maxV) { maxV = modeCounts[k]; maxM = k; } }
                 const modeNames = { '自': '「自主學習」', '導': '「教師導學」', '共': '「小組共學」', '互': '「組間互學」' };
 
-                let topEvidence = '';
-                let topEvCount = 0;
+                // 找出互動最熱絡的時段
+                let peakPeriodIdx = 0;
+                let peakPeriodSum = -1;
+                for(let i = 0; i < 4; i++) {
+                    const s = state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i];
+                    if (s > peakPeriodSum) { peakPeriodSum = s; peakPeriodIdx = i; }
+                }
+
+                let topEvidences = [];
                 let highLevelCount = 0;
                 const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
 
                 for(let key in state.evidence) {
-                    if (state.evidence[key] > topEvCount) {
-                        topEvCount = state.evidence[key];
-                        topEvidence = key;
-                    }
-                    if (highLevelThinking.includes(key)) {
-                        highLevelCount += state.evidence[key];
-                    }
+                    if (state.evidence[key] >= 2) topEvidences.push(key);
+                    if (highLevelThinking.includes(key)) highLevelCount += state.evidence[key];
                 }
 
                 const avgComp = Math.round(state.completion.reduce((a,b)=>a+b, 0)/4);
                 const avgEnergy = (state.energy.reduce((a,b)=>a+b, 0)/4).toFixed(1);
 
-                let p1 = `${teach}在${cls}的${sub}中，主要以${modeNames[maxM]}模式推進教學節奏，整體課堂能量平均達到 ${avgEnergy} 分。`;
+                let p1 = `【課堂觀察事實綜述】\n${teach}在${cls}的「${sub}」課程中，整體以${modeNames[maxM]}為主要推進軸線，四個時段的學習專注能量平均達 ${avgEnergy} 分（滿分 5 分）。`;
                 
+                if (peakPeriodSum > 0) {
+                    p1 += `其中以「${state.times[peakPeriodIdx]}」時段的師生與同儕互動最為熱絡。`;
+                }
+
                 let strengths = [];
-                if (state.counts.speak >= 5) strengths.push(`學生主動發言意願高（共 ${state.counts.speak} 次）`);
-                if (state.counts.help >= 4) strengths.push(`同儕互助協作良好（共 ${state.counts.help} 次）`);
-                if (avgComp >= 80) strengths.push(`任務完成度佳（平均達 ${avgComp}%）`);
+                if (totals.speak >= 5) strengths.push(`學生主動發言踴躍（全堂共 ${totals.speak} 次）`);
+                if (totals.ask >= 3) strengths.push(`學生能主動提出疑問（共 ${totals.ask} 次）`);
+                if (totals.help >= 4) strengths.push(`小組內展現良好的互助協作（共 ${totals.help} 次）`);
+                if (totals.show >= 3) strengths.push(`學生具備充足的口語或作品發表機會（共 ${totals.show} 次）`);
+                if (avgComp >= 80) strengths.push(`學習任務整體完成度極高（平均達 ${avgComp}%）`);
                 
-                if (strengths.length > 0) p1 += `核心亮點：${strengths.join('，且')}。`;
-                if (topEvCount > 0) p1 += `學生在「${topEvidence}」的學習證據表現突出。`;
-                if (highLevelCount >= 3) p1 += `展現高頻次(${highLevelCount}次)高層次思考行為。`;
-
-                if (state.texts.dictHighlight) {
-                    p1 += `\n*(語音亮點補充：${state.texts.dictHighlight.replace(/\n/g, ' ')})*`;
+                if (strengths.length > 0) {
+                    p1 += `\n本節課顯著的教學亮點包括：${strengths.join('、')}。`;
                 }
 
-                let p2 = `【議課探詢建議】\n`;
+                if (topEvidences.length > 0) {
+                    p1 += `在學習證據方面，學生在「${topEvidences.slice(0, 3).join('、')}」等向度表現最為穩定且持續。`;
+                }
+                
+                if (highLevelCount >= 2) {
+                    p1 += `特別值得肯定的是，課堂中觀察到 ${highLevelCount} 時段次的高層次思考行為（如分析比較、提出證據或解決問題），顯示任務設計有效引導學生進行深層認知。`;
+                }
+
+                let p2 = `\n\n【議課專業對話探詢建議】\n`;
                 if (maxM === '自' && avgComp < 60) {
-                    p2 += `任務完成率偏低，建議探討自主學習階段之鷹架或時間配置。`;
-                } else if (maxM === '共' && state.counts.help < 3) {
-                    p2 += `共學期間互助行為較少，建議優化小組任務設計。`;
+                    p2 += `1. 觀察到自主學習階段的任務完成率仍有提升空間，建議可與教師探討：如何調整學習單鷹架提示，或分段檢核學生自學進度？\n`;
+                } else if (maxM === '共' && totals.help < 3) {
+                    p2 += `1. 本節課安排了共學時段，但互助行為計數較少。建議可探討：如何透過角色分工或互評機制，進一步激發組員間的實質對話？\n`;
+                } else if (totals.speak <= 3) {
+                    p2 += `1. 建議可探討：若在關鍵提問後適度延長「待答時間 (Wait Time)」，或先讓同儕兩兩配對討論再全班發表，是否能提升學生的開口率？\n`;
                 } else {
-                    p2 += `整體互動流暢，建議探討如何將此成功經驗遷移至其他單元。`;
+                    p2 += `1. 邀請授課教師分享：在設計本節課的教學活動時，哪一個環節最符合原本的預期？學生表現哪裡最讓您驚豔？\n`;
+                }
+                p2 += `2. 針對後續單元推進，今日觀察到的學生學習表現（例如能量變化或任務完成度）提供了哪些調整教學節奏的線索？`;
+                
+                if (state.texts.dictHighlight && state.texts.dictHighlight.trim() !== '') {
+                    p2 += `\n\n【現場語音速記亮點摘錄】\n${state.texts.dictHighlight.trim()}`;
                 }
 
-                const finalSummary = `${p1}\n\n${p2}`;
+                const finalSummary = `${p1}${p2}`;
+                
                 textArea.value = finalSummary;
                 state.texts.aiSummary = finalSummary;
-                saveData();
+                saveData(true);
                 autoResize(textArea);
 
-                btn.innerHTML = `依據數據生成/更新`;
+                btn.innerHTML = originalHTML;
+                btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                textArea.classList.remove('ai-loading', 'bg-violet-50');
+                showToast("已依據最新觀課數據生成議課摘要！", "success");
+                
             }, 600);
         }
 
-        function handlePhotoUpload(input) {
-            if (input.files) {
-                Array.from(input.files).forEach(file => {
-                    const objectUrl = URL.createObjectURL(file);
-                    photos.push({ id: Date.now() + Math.random(), url: objectUrl, caption: '' });
-                });
+        /**
+         * 圖片壓縮並轉為 Base64 持久化儲存
+         */
+        function compressImageToBase64(file, maxWidth = 800, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = event => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = err => reject(err);
+                };
+                reader.onerror = err => reject(err);
+            });
+        }
+
+        async function handlePhotoUpload(input) {
+            if (input.files && input.files.length > 0) {
+                showToast("正在壓縮並處理照片...", "info");
+                for (const file of Array.from(input.files)) {
+                    try {
+                        const compressedDataUrl = await compressImageToBase64(file);
+                        state.photos.push({ 
+                            id: Date.now() + Math.random(), 
+                            dataUrl: compressedDataUrl, 
+                            caption: '' 
+                        });
+                    } catch (e) {
+                        console.error("Image compress failed", e);
+                    }
+                }
                 renderGallery();
+                saveData(true);
+                showToast("現場照片證據已成功儲存", "success");
             }
             input.value = ''; 
         }
 
         function removePhoto(idToRemove) {
-            const index = photos.findIndex(p => p.id === idToRemove);
-            if(index > -1) {
-                URL.revokeObjectURL(photos[index].url);
-                photos.splice(index, 1);
-                renderGallery();
-            }
+            state.photos = state.photos.filter(p => p.id !== idToRemove);
+            renderGallery();
+            saveData(true);
         }
 
         function renderGallery() {
             const gallery = document.getElementById('photo-gallery');
             const empty = document.getElementById('photo-empty');
+            
             gallery.querySelectorAll('.photo-card').forEach(c => c.remove());
             
-            if (photos.length > 0) {
+            if (state.photos && state.photos.length > 0) {
                 empty.style.display = 'none';
-                photos.forEach((p, idx) => {
+                state.photos.forEach((p, idx) => {
                     const div = document.createElement('div');
-                    div.className = "photo-card p-3 group flex flex-col gap-3";
+                    div.className = "photo-card p-3.5 group flex flex-col gap-3";
                     div.innerHTML = `
-                        <div class="delete-btn opacity-0 group-hover:opacity-100" onclick="removePhoto(${p.id})" title="刪除照片">×</div>
-                        <img src="${p.url}" class="photo-preview shadow-sm bg-slate-100 dark:bg-slate-900">
-                        <textarea oninput="photos[${idx}].caption=this.value; autoResize(this)" class="w-full text-sm p-3 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none transition-all placeholder:text-slate-400 bg-white dark:bg-slate-900" placeholder="輸入證據觀察描述...">${p.caption}</textarea>
+                        <div class="delete-btn opacity-90 md:opacity-0 group-hover:opacity-100 no-print" onclick="removePhoto(${p.id})" title="刪除照片">×</div>
+                        <img src="${p.dataUrl}" class="photo-preview shadow-xs bg-slate-100" alt="觀課現場證據">
+                        <textarea oninput="state.photos[${idx}].caption=this.value; autoResize(this); saveData()" class="w-full text-xs md:text-sm p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none transition-all placeholder:text-slate-400 bg-slate-50/50 focus:bg-white" placeholder="輸入此張照片的學習證據觀察描述...">${p.caption || ''}</textarea>
                     `;
                     gallery.appendChild(div);
                 });
@@ -1279,15 +1581,26 @@
             }
         }
 
+        /**
+         * 匯出實體 PDF 檔案功能
+         */
+        let prePrintActiveTabBtn = null;
+
         async function exportPDF() {
             saveData(true);
             const btn = document.getElementById('export-btn');
             const originalText = btn.innerHTML;
-            btn.innerHTML = `PDF 產生中...`;
-            btn.classList.add('opacity-80', 'pointer-events-none');
+            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-1.5 inline" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> PDF 產生中...`;
+            btn.classList.add('opacity-80', 'cursor-not-allowed', 'pointer-events-none');
 
             try {
                 const element = document.body;
+
+                if (!prePrintActiveTabBtn) {
+                    prePrintActiveTabBtn = document.querySelector('.nav-active');
+                }
+                
+                // 展開所有區塊
                 document.querySelectorAll('.section-card').forEach(s => {
                     s.style.display = 'block';
                     s.style.opacity = '1';
@@ -1295,6 +1608,7 @@
                 });
                 initTextareas();
                 
+                // 隱藏無需列印的互動控制項
                 const noPrintElements = document.querySelectorAll('.no-print');
                 const originalDisplays = [];
                 noPrintElements.forEach((el, index) => {
@@ -1302,71 +1616,113 @@
                     el.style.display = 'none';
                 });
 
+                document.body.classList.add('pdf-mode');
                 document.documentElement.style.overflow = 'hidden';
+
                 if (charts.energy) { charts.energy.resize(); charts.energy.update('none'); }
                 if (charts.evidence) { charts.evidence.resize(); charts.evidence.update('none'); }
 
                 await new Promise(r => setTimeout(r, 600));
                 window.scrollTo(0, 0);
 
+                const fileName = `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}-觀課報告.pdf`;
+
                 const opt = {
                     margin:       [10, 10, 10, 10],
-                    filename:     `${state.obsCode || '觀課紀錄'}-教師觀課表單.pdf`,
-                    image:        { type: 'jpeg', quality: 1.0 },
-                    html2canvas:  { scale: 2, useCORS: true, windowWidth: 1200, x: 0, y: 0, scrollX: 0, scrollY: 0, letterRendering: true },
+                    filename:     fileName,
+                    image:        { type: 'jpeg', quality: 0.98 },
+                    html2canvas:  { 
+                        scale: 2, 
+                        useCORS: true, 
+                        windowWidth: 1200, 
+                        x: 0, 
+                        y: 0, 
+                        scrollX: 0, 
+                        scrollY: 0, 
+                        letterRendering: true 
+                    },
                     jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' },
                     pagebreak:    { mode: ['css', 'legacy'], avoid: ['tr', '.chart-container', '.photo-card', 'textarea'] }
                 };
 
                 await html2pdf().set(opt).from(element).save();
 
+                document.body.classList.remove('pdf-mode');
                 document.documentElement.style.overflow = '';
-                noPrintElements.forEach((el, index) => { el.style.display = originalDisplays[index]; });
+                noPrintElements.forEach((el, index) => {
+                    el.style.display = originalDisplays[index];
+                });
+
+                showToast("PDF 報告已成功產生並下載！", "success");
+
             } catch (error) {
-                console.error("PDF 產生錯誤:", error);
-                showCustomModal("匯出失敗", "PDF 產生時發生錯誤，請檢查主控台訊息。");
+                console.error("PDF 產生時發生錯誤:", error);
+                showToast("PDF 匯出發生異常，建議改用瀏覽器列印 (Ctrl+P) 另存 PDF", "error");
             } finally {
+                if (prePrintActiveTabBtn) {
+                    const activeTabId = prePrintActiveTabBtn.getAttribute('onclick').match(/'([^']+)'/)[1];
+                    showTab(activeTabId, prePrintActiveTabBtn, true);
+                    prePrintActiveTabBtn = null; 
+                }
                 btn.innerHTML = originalText;
-                btn.classList.remove('opacity-80', 'pointer-events-none');
+                btn.classList.remove('opacity-80', 'cursor-not-allowed', 'pointer-events-none');
             }
         }
 
+        /**
+         * 匯出 CSV 試算表功能 (包含分時段行為明細)
+         */
         function exportCSV() {
             saveData(true);
+            const totals = getTotalCounts();
+            
             const headers = [
                 "觀課代碼", "授課教師", "觀課教師", "觀課班級", "觀課科目", "觀課日期",
-                "總發言", "總提問", "總互助", "總發表",
+                "總發言次數", "總提問次數", "總互助次數", "總發表次數",
+                "0-10分模式", "10-20分模式", "20-30分模式", "30-40分模式",
                 "0-10分能量", "10-20分能量", "20-30分能量", "30-40分能量",
+                "0-10分完成率", "10-20分完成率", "20-30分完成率", "30-40分完成率",
+                "0-10分互動總次", "10-20分互動總次", "20-30分互動總次", "30-40分互動總次",
                 "AI議課摘要"
             ];
+
+            const periodSums = [0, 1, 2, 3].map(i => 
+                state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i]
+            );
+
+            const escapeCSV = (str) => `"${String(str || '').replace(/"/g, '""').replace(/\n/g, '\r\n')}"`;
+
             const row = [
-                state.obsCode || '',
-                state.texts.teachName || '',
-                state.texts.obsName || '',
-                state.texts.className || '',
-                state.texts.subject || '',
-                state.texts.date || '',
-                state.counts.speak, state.counts.ask, state.counts.help, state.counts.show,
+                escapeCSV(state.obsCode),
+                escapeCSV(state.texts.teachName),
+                escapeCSV(state.texts.obsName),
+                escapeCSV(state.texts.className),
+                escapeCSV(state.texts.subject),
+                escapeCSV(state.texts.date),
+                totals.speak, totals.ask, totals.help, totals.show,
+                escapeCSV(state.modes[0] + '學'), escapeCSV(state.modes[1] + '學'), escapeCSV(state.modes[2] + '學'), escapeCSV(state.modes[3] + '學'),
                 state.energy[0], state.energy[1], state.energy[2], state.energy[3],
-                `"${(state.texts.aiSummary || '').replace(/"/g, '""').replace(/\n/g, '\r\n')}"`
+                `${state.completion[0]}%`, `${state.completion[1]}%`, `${state.completion[2]}%`, `${state.completion[3]}%`,
+                periodSums[0], periodSums[1], periodSums[2], periodSums[3],
+                escapeCSV(state.texts.aiSummary)
             ];
 
             const csvContent = "\uFEFF" + headers.join(',') + '\n' + row.join(',');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
+            
             link.setAttribute("href", url);
-            link.setAttribute("download", `${state.obsCode || '觀課紀錄'}-數據統計.csv`);
+            link.setAttribute("download", `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}-數據統計.csv`);
             link.style.visibility = 'hidden';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast("CSV 數據報表已匯出！", "success");
         }
 
-        window.onload = function() {
-            loadData();
-            initApp();
-        };
+        window.onload = initApp;
     </script>
 </body>
 </html>
