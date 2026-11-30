@@ -386,7 +386,7 @@
                         <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
                             <th class="p-3.5 text-left font-bold" width="8%">時段</th>
                             <th class="p-3.5 text-left font-bold" width="11%">四學模式</th>
-                            <th class="p-3.5 text-left font-bold" width="43%">學習證據 (行為 + 思考 + 產出) <span class="text-amber-600 font-normal ml-1">★高層次思考</span></th>
+                            <th class="p-3.5 text-left font-bold" width="43%">學習證據 (行為 + 思考 + 技能 + 產出) <span class="text-amber-600 font-normal ml-1">★高層次思考</span> <span class="text-sky-600 font-normal ml-1">♪技能實作</span></th>
                             <th class="p-3.5 text-center font-bold" width="22%">分時段行為計數 <span class="text-[10px] font-normal text-slate-400 no-print">(點擊+1 / -鈕扣回)</span></th>
                             <th class="p-3.5 text-left font-bold" width="16%">能量 / 任務完成率</th>
                         </tr>
@@ -525,8 +525,10 @@
                         📊 學習證據出現頻次統計
                     </h3>
                     <canvas id="chart-evidence"></canvas>
-                    <div class="text-[11px] text-center mt-2 text-slate-500 font-medium">
-                        <span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-400 mr-1 align-middle"></span>黃色長條代表「高層次思考」指標
+                    <div class="text-[11px] text-center mt-2 text-slate-500 font-medium flex items-center justify-center gap-4">
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-500 mr-1 align-middle"></span>高層次思考</span>
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-600 mr-1 align-middle"></span>藝能 / 技能實作</span>
+                        <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#1b4332] mr-1 align-middle"></span>一般學習證據</span>
                     </div>
                 </div>
             </div>
@@ -611,7 +613,7 @@
 
     <script>
         /**
-         * 應用程式全域狀態定義 (V4.0 支援分時段行為計數與照片持久化)
+         * 應用程式全域狀態定義 (V4.0 支援分時段行為計數、技能科證據與照片持久化)
          */
         const STORAGE_KEY = 'obsFormState_v4.0';
 
@@ -644,7 +646,6 @@
             times: ['0-10\'', '10-20\'', '20-30\'', '30-40\''],
             energy: [3, 3, 3, 3],
             completion: [0, 0, 0, 0],
-            // V4.0 升級：改為陣列儲存四個時段各自的行为次數
             periodCounts: {
                 speak: [0, 0, 0, 0],
                 ask:   [0, 0, 0, 0],
@@ -654,11 +655,14 @@
             evidence: {
                 "主動發言": 0, "同儕討論": 0, "數位操作": 0, "提出問題": 0,
                 "分析比較": 0, "提出證據": 0, "解決問題": 0, "創意表現": 0,
-                "學習單": 0, "數位產出": 0, "學生作品": 0, "口語發表": 0
+                "動作示範": 0, "合作展演": 0, "律動表現": 0,
+                "學習單": 0, "數位產出": 0, "學生作品": 0, "口語發表": 0,
+                "其他": 0
             },
             evidenceSelection: {},
+            evidenceOtherTexts: ['', '', '', ''],
             modes: ['導', '導', '導', '導'],
-            photos: [], // 儲存壓縮後的 Base64 圖片與說明
+            photos: [],
             currentProgressPeriod: 0
         };
 
@@ -667,57 +671,69 @@
         let saveTimeout = null;
         let recognition = null;
         let isRecording = false;
-
-        // 計時器變數
+        
+        // 課堂計時器變數
         let timerInterval = null;
-        let timerSeconds = 0;
-        let isTimerRunning = false;
+        let elapsedSeconds = 0;
+        let lastNotifiedStage = 0;
 
         /**
-         * 自訂 Toast 通知系統 (取代原生 alert)
+         * 產生隨機 4 碼觀課代碼
          */
-        function showToast(message, type = 'info') {
+        function generateObsCode() {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = 'OBS-';
+            for (let i = 0; i < 4; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+
+        /**
+         * 顯示右下角輕量 Toast 通知 (取代 alert)
+         */
+        function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
             const toast = document.createElement('div');
-            
             const colors = {
-                success: 'bg-emerald-800 text-white border-emerald-700',
-                error: 'bg-red-700 text-white border-red-600',
-                warning: 'bg-amber-700 text-white border-amber-600',
-                info: 'bg-slate-800 text-white border-slate-700'
+                success: 'bg-slate-900 text-white border-emerald-500',
+                info: 'bg-indigo-900 text-white border-indigo-400',
+                error: 'bg-red-900 text-white border-red-400'
             };
-
-            const icons = { success: '✅', error: '❌', warning: '⚠️', info: '💡' };
-
-            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-xl text-sm font-bold flex items-center gap-2.5 transform translate-y-4 opacity-0 transition-all duration-300 pointer-events-auto max-w-sm`;
-            toast.innerHTML = `<span>${icons[type] || icons.info}</span><span>${message}</span>`;
-            
+            toast.className = `${colors[type] || colors.success} border-l-4 px-4 py-3 rounded-xl shadow-xl text-xs md:text-sm font-bold flex items-center gap-2.5 transform translate-y-4 opacity-0 transition-all duration-300`;
+            toast.innerHTML = `<span>${type === 'error' ? '❌' : type === 'info' ? '💡' : '✅'}</span><span>${message}</span>`;
             container.appendChild(toast);
-            
+
             requestAnimationFrame(() => {
                 toast.classList.remove('translate-y-4', 'opacity-0');
             });
 
             setTimeout(() => {
-                toast.classList.add('translate-y-2', 'opacity-0');
+                toast.classList.add('translate-y-4', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
             }, 3200);
         }
 
         /**
-         * 自訂確認對話框 Modal (取代原生 confirm)
+         * 自訂確認彈窗控制 (取代 confirm)
          */
-        let modalCallback = null;
         function openModal(title, desc, onConfirm) {
-            document.getElementById('modal-title').innerText = title;
-            document.getElementById('modal-desc').innerText = desc;
-            modalCallback = onConfirm;
-            
             const modal = document.getElementById('custom-modal');
             const box = document.getElementById('custom-modal-box');
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerText = desc;
+            
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            const newBtn = confirmBtn.cloneNode(true);
+            confirmBtn.parentNode.replaceChild(newBtn, confirmBtn);
+            newBtn.onclick = () => {
+                closeModal();
+                onConfirm();
+            };
+
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            
             requestAnimationFrame(() => {
                 box.classList.remove('scale-95', 'opacity-0');
                 box.classList.add('scale-100', 'opacity-100');
@@ -732,34 +748,16 @@
             setTimeout(() => {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
-                modalCallback = null;
             }, 200);
         }
 
-        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
-            if (typeof modalCallback === 'function') modalCallback();
-            closeModal();
-        });
-
         /**
-         * 產生唯一觀課代碼
-         */
-        function generateObsCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let result = 'OBS-';
-            for (let i = 0; i < 4; i++) {
-                result += chars.charAt(Math.floor(Math.random() * chars.length));
-            }
-            return result;
-        }
-
-        /**
-         * 文字框高度自動延展
+         * 自動調整 Textarea 高度
          */
         function autoResize(textarea) {
             if (!textarea) return;
             textarea.style.height = 'auto';
-            textarea.style.height = (textarea.scrollHeight + 2) + 'px';
+            textarea.style.height = textarea.scrollHeight + 'px';
         }
 
         function initTextareas() {
@@ -769,59 +767,59 @@
         }
 
         /**
-         * 課堂計時器控制邏輯
+         * 課堂計時器邏輯
          */
         function toggleTimer() {
             const btn = document.getElementById('btn-timer-toggle');
-            if (isTimerRunning) {
+            if (timerInterval) {
                 clearInterval(timerInterval);
-                isTimerRunning = false;
+                timerInterval = null;
                 btn.innerText = '繼續';
                 btn.classList.replace('bg-amber-600', 'bg-[#1b4332]');
             } else {
-                isTimerRunning = true;
                 btn.innerText = '暫停';
                 btn.classList.replace('bg-[#1b4332]', 'bg-amber-600');
                 timerInterval = setInterval(() => {
-                    timerSeconds++;
-                    updateTimerDisplay();
+                    elapsedSeconds++;
+                    updateTimerUI();
                 }, 1000);
             }
         }
 
         function resetTimer() {
-            clearInterval(timerInterval);
-            isTimerRunning = false;
-            timerSeconds = 0;
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+            elapsedSeconds = 0;
+            lastNotifiedStage = 0;
             const btn = document.getElementById('btn-timer-toggle');
             btn.innerText = '開始';
-            btn.classList.remove('bg-amber-600');
-            btn.classList.add('bg-[#1b4332]');
-            updateTimerDisplay();
+            btn.className = 'ml-1 px-2.5 py-1 bg-[#1b4332] text-white text-xs font-bold rounded-lg hover:bg-[#133024] transition';
+            updateTimerUI();
         }
 
-        function updateTimerDisplay() {
-            const mins = Math.floor(timerSeconds / 60);
-            const secs = timerSeconds % 60;
+        function updateTimerUI() {
+            const mins = Math.floor(elapsedSeconds / 60);
+            const secs = elapsedSeconds % 60;
             document.getElementById('timer-display').innerText = 
                 `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-            
-            const badge = document.getElementById('timer-stage-badge');
-            let stageIdx = Math.min(Math.floor(mins / 10), 3);
+
+            const stageIdx = Math.min(3, Math.floor(mins / 10));
             const stageNames = ["第 1 階段 (0-10')", "第 2 階段 (10-20')", "第 3 階段 (20-30')", "第 4 階段 (30-40')"];
-            badge.innerText = mins >= 40 ? "已達 40 分鐘" : stageNames[stageIdx];
-            
-            // 每滿 10 分鐘給予輕量提示
-            if (secs === 0 && (mins === 10 || mins === 20 || mins === 30 || mins === 40)) {
-                showToast(`課堂時間已達 ${mins} 分鐘，請留意切換觀察時段！`, 'info');
+            document.getElementById('timer-stage-badge').innerText = stageNames[stageIdx];
+
+            if (stageIdx > lastNotifiedStage) {
+                lastNotifiedStage = stageIdx;
+                showToast(`已進入觀課${stageNames[stageIdx]}，請留意記錄本階段行為！`, 'info');
             }
         }
 
         /**
-         * 讀取與儲存本機資料
+         * 資料讀取與儲存
          */
         function loadData() {
-            const saved = localStorage.getItem(STORAGE_KEY);
+            const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('obsFormState_v3.1');
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
@@ -830,39 +828,44 @@
                         ...parsed,
                         texts: { ...defaultState.texts, ...(parsed.texts || {}) },
                         periodCounts: { ...defaultState.periodCounts, ...(parsed.periodCounts || {}) },
+                        evidence: { ...defaultState.evidence, ...(parsed.evidence || {}) },
+                        evidenceOtherTexts: parsed.evidenceOtherTexts || ['', '', '', ''],
                         photos: parsed.photos || []
                     };
                     if (!state.obsCode) state.obsCode = generateObsCode();
+
+                    // 向下相容舊版總計數
+                    if (parsed.counts && !parsed.periodCounts) {
+                        state.periodCounts.speak[0] = parsed.counts.speak || 0;
+                        state.periodCounts.ask[0] = parsed.counts.ask || 0;
+                        state.periodCounts.help[0] = parsed.counts.help || 0;
+                        state.periodCounts.show[0] = parsed.counts.show || 0;
+                    }
+
+                    document.getElementById('input-teach-name').value = state.texts.teachName;
+                    document.getElementById('input-obs-name').value = state.texts.obsName;
+                    document.getElementById('input-class').value = state.texts.className;
+                    document.getElementById('input-subject').value = state.texts.subject;
+                    document.getElementById('input-date').value = state.texts.date;
+                    document.getElementById('input-goal').value = state.texts.goal;
+                    document.getElementById('input-focus-other').value = state.texts.focusOther;
+                    document.getElementById('input-praise-other').value = state.texts.praiseOther;
+                    document.getElementById('input-inquiry-other').value = state.texts.inquiryOther;
+                    document.getElementById('input-ai-summary').value = state.texts.aiSummary;
+                    
+                    document.getElementById('dict-fact').value = state.texts.dictFact || '';
+                    document.getElementById('dict-quote').value = state.texts.dictQuote || '';
+                    document.getElementById('dict-highlight').value = state.texts.dictHighlight || '';
+                    
+                    syncNames();
                 } catch (e) { 
                     console.error("Data parse error", e); 
                 }
             } else {
                 state.obsCode = generateObsCode();
-                // 預設填入今日日期
-                const today = new Date().toISOString().split('T')[0];
-                state.texts.date = today;
+                document.getElementById('input-date').value = new Date().toISOString().split('T')[0];
             }
-            applyStateToDOM();
-        }
-
-        function applyStateToDOM() {
             document.getElementById('obs-code').innerText = state.obsCode;
-            document.getElementById('input-teach-name').value = state.texts.teachName || '';
-            document.getElementById('input-obs-name').value = state.texts.obsName || '';
-            document.getElementById('input-class').value = state.texts.className || '';
-            document.getElementById('input-subject').value = state.texts.subject || '';
-            document.getElementById('input-date').value = state.texts.date || '';
-            document.getElementById('input-goal').value = state.texts.goal || '';
-            document.getElementById('input-focus-other').value = state.texts.focusOther || '';
-            document.getElementById('input-praise-other').value = state.texts.praiseOther || '';
-            document.getElementById('input-inquiry-other').value = state.texts.inquiryOther || '';
-            document.getElementById('input-ai-summary').value = state.texts.aiSummary || '';
-            
-            document.getElementById('dict-fact').value = state.texts.dictFact || '';
-            document.getElementById('dict-quote').value = state.texts.dictQuote || '';
-            document.getElementById('dict-highlight').value = state.texts.dictHighlight || '';
-            
-            syncNames();
         }
 
         function saveData(immediate = false) {
@@ -887,9 +890,9 @@
                     const indicator = document.getElementById('save-indicator');
                     indicator.style.opacity = '1';
                     setTimeout(() => { indicator.style.opacity = '0'; }, 1800);
-                } catch (err) {
-                    console.warn("LocalStorage 容量已滿，無法儲存更多照片", err);
-                    showToast("瀏覽器暫存空間已滿，建議先匯出備份或減少照片數量", "warning");
+                } catch (e) {
+                    console.warn("Storage quota exceeded", e);
+                    showToast("本機儲存空間已滿，建議先使用「備份紀錄」下載保存！", "error");
                 }
             };
 
@@ -905,51 +908,46 @@
         function requestClearData() {
             openModal(
                 "確定要清除所有觀課紀錄嗎？",
-                "此動作將會清空目前所有的文字、計數數據與現場照片，並產生一組新的觀課代碼。建議先點擊「備份紀錄」保存檔案。",
+                "此動作將會清空目前所有的文字、數據計數以及上傳的照片證據，且無法復原。建議先點擊「備份紀錄」保存檔案。",
                 () => {
                     localStorage.removeItem(STORAGE_KEY);
+                    localStorage.removeItem('obsFormState_v3.1');
                     location.reload();
                 }
             );
         }
 
         /**
-         * 備份與還原 JSON 檔案
+         * 備份與還原完整 JSON 檔案
          */
         function exportJSONBackup() {
             saveData(true);
             const dataStr = JSON.stringify(state, null, 2);
             const blob = new Blob([dataStr], { type: "application/json" });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}-備份.json`;
-            a.click();
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${state.obsCode || '觀課紀錄'}-完整備份.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
             URL.revokeObjectURL(url);
-            showToast("完整觀課備份檔已下載", "success");
+            showToast("完整觀課備份檔已下載！");
         }
 
         function importJSONBackup(input) {
             const file = input.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = (e) => {
                 try {
                     const imported = JSON.parse(e.target.result);
-                    if (!imported.periodCounts || !imported.texts) {
-                        throw new Error("格式不符");
+                    if (!imported.texts || !imported.times) {
+                        throw new Error("無效的觀課備份檔格式");
                     }
-                    state = { ...defaultState, ...imported };
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-                    applyStateToDOM();
-                    buildObsTable();
-                    renderCheckboxes('focus-container', state.focusOptions, 'focusOptions');
-                    renderCheckboxes('praise-container', state.praiseOptions, 'praiseOptions');
-                    renderCheckboxes('inquiry-container', state.inquiryOptions, 'inquiryOptions');
-                    renderGallery();
-                    updateAllTotalsAndCharts();
-                    initTextareas();
-                    showToast("觀課紀錄已成功還原！", "success");
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(imported));
+                    showToast("備份檔還原成功，正在重新載入畫面...");
+                    setTimeout(() => location.reload(), 800);
                 } catch (err) {
                     showToast("匯入失敗：檔案格式不正確或已損毀", "error");
                 }
@@ -959,7 +957,7 @@
         }
 
         /**
-         * 頁籤切換
+         * 分頁切換
          */
         function showTab(id, btn, skipScroll = false) {
             document.querySelectorAll('.section-card').forEach(s => {
@@ -984,11 +982,13 @@
                 const navElement = document.querySelector('nav');
                 if (navElement) {
                     window.scrollTo({ top: navElement.offsetTop - 10, behavior: 'smooth' });
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
             }
             
             setTimeout(() => {
-                updateAllTotalsAndCharts();
+                renderCharts();
                 initTextareas();
             }, 50);
         }
@@ -1009,12 +1009,14 @@
             });
         }
 
-        function toggleOption(stateKey, index, isChecked) { state[stateKey][index].checked = isChecked; }
+        function toggleOption(stateKey, index, isChecked) { 
+            state[stateKey][index].checked = isChecked; 
+        }
 
         function updateMode(index, value) { 
             state.modes[index] = value; 
             updateProgress(index);
-            updateAllTotalsAndCharts(); 
+            renderCharts(); 
             saveData();
         }
         
@@ -1025,38 +1027,100 @@
         }
 
         /**
-         * 分時段行為計數增減 (支援誤觸扣回)
+         * 分時段計數器增減邏輯
          */
-        function changePeriodCnt(periodIdx, type, delta) {
-            const currentVal = state.periodCounts[type][periodIdx] || 0;
-            const nextVal = Math.max(0, currentVal + delta);
-            state.periodCounts[type][periodIdx] = nextVal;
-            
-            // 更新單格顯示
-            const cellSpan = document.getElementById(`cnt-${periodIdx}-${type}`);
-            if (cellSpan) cellSpan.innerText = nextVal;
-
+        function addPeriodCnt(periodIdx, type) {
+            state.periodCounts[type][periodIdx]++;
+            document.getElementById(`cnt-${type}-${periodIdx}`).innerText = state.periodCounts[type][periodIdx];
             updateProgress(periodIdx);
             updateAllTotalsAndCharts();
             saveData();
         }
 
+        function subPeriodCnt(periodIdx, type, event) {
+            if (event) event.stopPropagation();
+            if (state.periodCounts[type][periodIdx] > 0) {
+                state.periodCounts[type][periodIdx]--;
+                document.getElementById(`cnt-${type}-${periodIdx}`).innerText = state.periodCounts[type][periodIdx];
+                updateAllTotalsAndCharts();
+                saveData();
+            }
+        }
+
         function getTotalCounts() {
             return {
                 speak: state.periodCounts.speak.reduce((a, b) => a + b, 0),
-                ask: state.periodCounts.ask.reduce((a, b) => a + b, 0),
-                help: state.periodCounts.help.reduce((a, b) => a + b, 0),
-                show: state.periodCounts.show.reduce((a, b) => a + b, 0)
+                ask:   state.periodCounts.ask.reduce((a, b) => a + b, 0),
+                help:  state.periodCounts.help.reduce((a, b) => a + b, 0),
+                show:  state.periodCounts.show.reduce((a, b) => a + b, 0)
             };
         }
 
+        function updateAllTotalsAndCharts() {
+            const totals = getTotalCounts();
+            ['speak', 'ask', 'help', 'show'].forEach(t => {
+                const liveEl = document.getElementById('live-' + t);
+                const statEl = document.getElementById('stat-' + t);
+                if (liveEl) liveEl.innerText = totals[t];
+                if (statEl) statEl.innerText = totals[t];
+            });
+            renderCharts();
+        }
+
         /**
-         * 建立實時觀課四時段表格
+         * 初始化應用程式與動態表格
          */
-        function buildObsTable() {
+        function initApp() {
+            loadData();
+            
+            renderCheckboxes('focus-container', state.focusOptions, 'focusOptions');
+            renderCheckboxes('praise-container', state.praiseOptions, 'praiseOptions');
+            renderCheckboxes('inquiry-container', state.inquiryOptions, 'inquiryOptions');
+
+            updateProgress(state.currentProgressPeriod);
+
+            // 初始化語音辨識
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRec();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'zh-TW';
+
+                recognition.onstart = function() {
+                    isRecording = true;
+                    const btn = document.getElementById('btn-dictate');
+                    btn.classList.add('recording-active');
+                    document.getElementById('dictate-text').innerText = "錄音中... (點擊停止)";
+                };
+
+                recognition.onresult = function(event) {
+                    let finalTranscript = '';
+                    for (let i = event.resultIndex; i < event.results.length; ++i) {
+                        if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+                    }
+                    if (finalTranscript) simulateAIClassification(finalTranscript);
+                };
+
+                recognition.onerror = function(event) {
+                    console.error("Speech recognition error", event.error);
+                    stopDictation();
+                    showToast("語音辨識發生錯誤或未授權麥克風", "error");
+                };
+
+                recognition.onend = function() {
+                    if (isRecording) stopDictation();
+                };
+            } else {
+                const btnDict = document.getElementById('btn-dictate');
+                if (btnDict) btnDict.style.display = 'none';
+            }
+
+            // 建立四時段觀察表格
             const tbody = document.getElementById('obs-tbody');
             tbody.innerHTML = '';
             const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
+            const skillIndicators = ["動作示範", "合作展演", "律動表現"];
 
             const countMeta = [
                 { key: 'speak', label: '發言', bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', hover: 'hover:bg-blue-100' },
@@ -1074,9 +1138,21 @@
                     const chkId = `${i}-${k}`;
                     const isChecked = state.evidenceSelection[chkId] ? 'checked' : '';
                     const isHighLevel = highLevelThinking.includes(k);
-                    const bgClass = isHighLevel ? 'bg-amber-50/80 border-amber-200 hover:bg-amber-100' : 'bg-white border-slate-200 hover:bg-slate-50';
-                    const textClass = isHighLevel ? 'text-amber-900' : 'text-slate-600';
-                    const badge = isHighLevel ? '<span class="text-[9px] text-amber-500 ml-0.5" title="高層次思考">★</span>' : '';
+                    const isSkill = skillIndicators.includes(k);
+                    
+                    let bgClass = 'bg-white border-slate-200 hover:bg-slate-50';
+                    let textClass = 'text-slate-600';
+                    let badge = '';
+
+                    if (isHighLevel) {
+                        bgClass = 'bg-amber-50/80 border-amber-200 hover:bg-amber-100';
+                        textClass = 'text-amber-900';
+                        badge = '<span class="text-[9px] text-amber-500 ml-0.5" title="高層次思考">★</span>';
+                    } else if (isSkill) {
+                        bgClass = 'bg-sky-50/80 border-sky-200 hover:bg-sky-100';
+                        textClass = 'text-sky-900';
+                        badge = '<span class="text-[9px] text-sky-500 ml-0.5" title="藝能/技能實作">♪</span>';
+                    }
                     
                     return `
                         <label class="flex items-center gap-1.5 text-[11px] border px-2 py-1.5 rounded-lg cursor-pointer transition-all ${bgClass}">
@@ -1086,22 +1162,22 @@
                     `;
                 }).join('');
 
+                const otherChecked = !!state.evidenceSelection[`${i}-其他`];
+                const otherTextVal = (state.evidenceOtherTexts && state.evidenceOtherTexts[i]) ? state.evidenceOtherTexts[i] : '';
+
                 // 分時段行為計數按鈕組 (含 +1 與 -1 修正鈕)
-                const countersHTML = countMeta.map(m => {
-                    const val = state.periodCounts[m.key][i] || 0;
-                    return `
-                        <div class="flex items-stretch rounded-xl border ${m.border} ${m.bg} overflow-hidden shadow-xs">
-                            <button type="button" onclick="changePeriodCnt(${i}, '${m.key}', 1)" class="counter-btn flex-1 py-2 px-1.5 text-xs font-bold ${m.text} ${m.hover} flex items-center justify-center gap-1">
-                                <span>+${m.label}</span>
-                                <span id="cnt-${i}-${m.key}" class="bg-white/90 px-1.5 py-0.5 rounded-md text-[11px] font-black shadow-2xs">${val}</span>
-                            </button>
-                            <button type="button" onclick="changePeriodCnt(${i}, '${m.key}', -1)" class="no-print px-2 text-slate-400 hover:text-red-600 hover:bg-white/60 border-l ${m.border} text-xs font-bold transition" title="減少 1 次">−</button>
-                        </div>
-                    `;
-                }).join('');
+                const counterHTML = countMeta.map(cm => `
+                    <div class="flex items-stretch rounded-lg border ${cm.border} ${cm.bg} overflow-hidden shadow-xs">
+                        <button type="button" onclick="addPeriodCnt(${i}, '${cm.key}')" class="counter-btn flex-1 py-1.5 px-2 text-xs font-bold ${cm.text} ${cm.hover} flex items-center justify-between">
+                            <span>+${cm.label}</span>
+                            <span id="cnt-${cm.key}-${i}" class="bg-white/90 px-1.5 py-0.5 rounded text-[11px] font-black">${state.periodCounts[cm.key][i]}</span>
+                        </button>
+                        <button type="button" onclick="subPeriodCnt(${i}, '${cm.key}', event)" title="減少 1 次" class="no-print px-2 ${cm.text} opacity-60 hover:opacity-100 hover:bg-black/5 border-l ${cm.border} text-xs font-black transition">−</button>
+                    </div>
+                `).join('');
 
                 tr.innerHTML = `
-                    <td class="p-3.5 text-xs md:text-sm font-black text-slate-600">${t}</td>
+                    <td class="p-3.5 text-xs md:text-sm font-black text-slate-600 whitespace-nowrap">${t}</td>
                     <td class="p-3.5">
                         <div class="flex flex-col gap-1.5">
                             ${['自', '導', '共', '互'].map(m => `
@@ -1113,27 +1189,30 @@
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5">
                             ${evidenceHTML}
                         </div>
+                        <div id="ev-other-wrap-${i}" class="mt-2 ${otherChecked ? '' : 'hidden'}">
+                            <input type="text" id="ev-other-input-${i}" value="${otherTextVal.replace(/"/g, '&quot;')}" oninput="state.evidenceOtherTexts[${i}]=this.value; saveData()" class="w-full text-xs px-2.5 py-1.5 border border-emerald-300 bg-emerald-50/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1b4332]/20 focus:bg-white placeholder:text-slate-400" placeholder="請輸入「其他」學習證據具體內容（如：器材安全操作、視譜演唱）...">
+                        </div>
                     </td>
                     <td class="p-3.5">
-                        <div class="grid grid-cols-2 gap-2">
-                            ${countersHTML}
+                        <div class="grid grid-cols-2 gap-1.5">
+                            ${counterHTML}
                         </div>
                     </td>
                     <td class="p-3.5">
                         <div class="flex flex-col gap-3.5">
                             <div>
-                                <div class="flex items-center justify-between text-[11px] text-slate-600 font-bold mb-1">
-                                    <span>專注能量</span>
-                                    <span id="e-val-${i}" class="text-[#1b4332] bg-emerald-100 px-2 py-0.5 rounded-full font-black">${state.energy[i]} / 5</span>
+                                <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold mb-1">
+                                    <span>課堂能量</span>
+                                    <span id="e-val-${i}" class="text-[#1b4332] bg-[#1b4332]/10 px-2 py-0.5 rounded-full font-black">${state.energy[i]}</span>
                                 </div>
-                                <input type="range" min="1" max="5" value="${state.energy[i]}" class="w-full accent-[#1b4332] cursor-pointer" oninput="state.energy[${i}]=parseInt(this.value); document.getElementById('e-val-${i}').innerText=this.value+' / 5'; updateProgress(${i}); updateAllTotalsAndCharts(); saveData()">
+                                <input type="range" min="1" max="5" value="${state.energy[i]}" class="w-full accent-[#1b4332] cursor-pointer" oninput="state.energy[${i}]=parseInt(this.value); document.getElementById('e-val-${i}').innerText=this.value; updateProgress(${i}); renderCharts(); saveData()">
                             </div>
                             <div>
-                                <div class="flex items-center justify-between text-[11px] text-slate-600 font-bold mb-1">
+                                <div class="flex items-center justify-between text-[11px] text-slate-500 font-bold mb-1">
                                     <span>任務完成</span>
-                                    <span id="c-val-${i}" class="text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full font-black">${state.completion[i]}%</span>
+                                    <span id="c-val-${i}" class="text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full font-black">${state.completion[i]}%</span>
                                 </div>
-                                <input type="range" min="0" max="100" step="10" value="${state.completion[i]}" class="w-full accent-amber-500 cursor-pointer" oninput="state.completion[${i}]=parseInt(this.value); document.getElementById('c-val-${i}').innerText=this.value+'%'; updateProgress(${i}); updateAllTotalsAndCharts(); saveData()">
+                                <input type="range" min="0" max="100" step="10" value="${state.completion[i]}" class="w-full accent-amber-500 cursor-pointer" oninput="state.completion[${i}]=parseInt(this.value); document.getElementById('c-val-${i}').innerText=this.value+'%'; updateProgress(${i}); renderCharts(); saveData()">
                             </div>
                         </div>
                     </td>
@@ -1144,55 +1223,6 @@
                     r.addEventListener('change', (e) => { updateMode(i, e.target.value); });
                 });
             });
-        }
-
-        function initApp() {
-            loadData();
-            
-            renderCheckboxes('focus-container', state.focusOptions, 'focusOptions');
-            renderCheckboxes('praise-container', state.praiseOptions, 'praiseOptions');
-            renderCheckboxes('inquiry-container', state.inquiryOptions, 'inquiryOptions');
-
-            updateProgress(state.currentProgressPeriod);
-            buildObsTable();
-            renderGallery();
-
-            // 初始化語音辨識
-            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-                recognition = new SpeechRecognition();
-                recognition.continuous = true;
-                recognition.interimResults = true;
-                recognition.lang = 'zh-TW';
-
-                recognition.onstart = function() {
-                    isRecording = true;
-                    const btn = document.getElementById('btn-dictate');
-                    btn.classList.add('recording-active');
-                    document.getElementById('dictate-text').innerText = "錄音辨識中... (點擊停止)";
-                };
-
-                recognition.onresult = function(event) {
-                    let finalTranscript = '';
-                    for (let i = event.resultIndex; i < event.results.length; ++i) {
-                        if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
-                    }
-                    if (finalTranscript) simulateAIClassification(finalTranscript);
-                };
-
-                recognition.onerror = function(event) {
-                    console.error("Speech recognition error", event.error);
-                    showToast("語音辨識中斷或未授權麥克風", "warning");
-                    stopDictation();
-                };
-
-                recognition.onend = function() {
-                    if (isRecording) stopDictation();
-                };
-            } else {
-                const btn = document.getElementById('btn-dictate');
-                if (btn) btn.style.display = 'none';
-            }
 
             // 監聽學習證據勾選變化
             document.addEventListener('change', (e) => {
@@ -1201,6 +1231,19 @@
                     const key = e.target.dataset.key;
                     state.evidenceSelection[`${period}-${key}`] = e.target.checked;
                     
+                    if (key === '其他') {
+                        const wrap = document.getElementById(`ev-other-wrap-${period}`);
+                        if (wrap) {
+                            if (e.target.checked) {
+                                wrap.classList.remove('hidden');
+                                const inp = document.getElementById(`ev-other-input-${period}`);
+                                if (inp) inp.focus();
+                            } else {
+                                wrap.classList.add('hidden');
+                            }
+                        }
+                    }
+
                     state.evidence[key] = 0;
                     for (let p = 0; p < 4; p++) {
                         if (state.evidenceSelection[`${p}-${key}`]) state.evidence[key]++;
@@ -1213,23 +1256,23 @@
             });
 
             updateAllTotalsAndCharts();
+            renderGallery();
             setTimeout(initTextareas, 100);
         }
 
+        /**
+         * 語音速記控制與智慧分類
+         */
         function toggleDictation() {
             if (isRecording) stopDictation(); else startDictation();
         }
 
-        function startDictation() { 
-            if (recognition) {
-                try { recognition.start(); } catch(e) {}
-            } 
-        }
+        function startDictation() { if (recognition) recognition.start(); }
 
         function stopDictation() {
             if (recognition) {
                 isRecording = false;
-                try { recognition.stop(); } catch(e) {}
+                recognition.stop();
                 const btn = document.getElementById('btn-dictate');
                 btn.classList.remove('recording-active');
                 document.getElementById('dictate-text').innerText = "開始語音速記";
@@ -1240,32 +1283,27 @@
             const factBox = document.getElementById('dict-fact');
             const quoteBox = document.getElementById('dict-quote');
             const highlightBox = document.getElementById('dict-highlight');
+            const timestamp = document.getElementById('timer-display').innerText;
+            const prefix = elapsedSeconds > 0 ? `[${timestamp}] ` : '';
             
-            const timeTag = `[${document.getElementById('timer-display').innerText}] `;
-
             if (text.includes("說") || text.includes("問") || text.includes("表示") || text.includes("回答")) {
-                quoteBox.value += (quoteBox.value ? '\n' : '') + `• ${timeTag}${text}`;
+                quoteBox.value += (quoteBox.value ? '\n• ' : '• ') + prefix + text;
                 autoResize(quoteBox);
             } else if (text.includes("很棒") || text.includes("優秀") || text.includes("創意") || text.includes("解決") || text.includes("亮點") || text.includes("主動")) {
-                highlightBox.value += (highlightBox.value ? '\n' : '') + `• ${timeTag}${text}`;
+                highlightBox.value += (highlightBox.value ? '\n• ' : '• ') + prefix + text;
                 autoResize(highlightBox);
             } else {
-                factBox.value += (factBox.value ? '\n' : '') + `• ${timeTag}${text}`;
+                factBox.value += (factBox.value ? '\n• ' : '• ') + prefix + text;
                 autoResize(factBox);
             }
             saveData();
         }
 
         /**
-         * 更新儀表板數據與圖表
+         * 圖表繪製與結構分析
          */
-        function updateAllTotalsAndCharts() {
+        function renderCharts() {
             const totals = getTotalCounts();
-            ['speak', 'ask', 'help', 'show'].forEach(t => {
-                document.getElementById('live-' + t).innerText = totals[t];
-                document.getElementById('stat-' + t).innerText = totals[t];
-            });
-            
             const avgComp = Math.round(state.completion.reduce((a,b)=>a+b, 0)/4);
             document.getElementById('stat-comp').innerText = avgComp + '%';
 
@@ -1273,13 +1311,15 @@
             const modeCounts = { '自': 0, '導': 0, '共': 0, '互': 0 };
             state.modes.forEach(m => modeCounts[m]++);
             
-            document.getElementById('mode-pct-self').innerText = `${modeCounts['自'] * 25}%`;
-            document.getElementById('mode-pct-guide').innerText = `${modeCounts['導'] * 25}%`;
-            document.getElementById('mode-pct-co').innerText = `${modeCounts['共'] * 25}%`;
-            document.getElementById('mode-pct-inter').innerText = `${modeCounts['互'] * 25}%`;
+            document.getElementById('mode-pct-self').innerText = (modeCounts['自'] * 25) + '%';
+            document.getElementById('mode-pct-guide').innerText = (modeCounts['導'] * 25) + '%';
+            document.getElementById('mode-pct-co').innerText = (modeCounts['共'] * 25) + '%';
+            document.getElementById('mode-pct-inter').innerText = (modeCounts['互'] * 25) + '%';
 
             let maxM = '導', maxV = -1;
-            for(let k in modeCounts) { if(modeCounts[k] > maxV) { maxV = modeCounts[k]; maxM = k; } }
+            for (let k in modeCounts) { 
+                if (modeCounts[k] > maxV) { maxV = modeCounts[k]; maxM = k; } 
+            }
             
             document.getElementById('ai-mode-self').checked = (modeCounts['自'] > 0);
             document.getElementById('ai-mode-guide').checked = (modeCounts['導'] > 0);
@@ -1289,37 +1329,33 @@
             const modeNames = { '自': '自主學習為主', '導': '教師導學為主', '共': '組內共學為主', '互': '組間互學為主' };
             document.getElementById('ai-primary-text').innerText = modeNames[maxM];
             
-            // 計算綜合互動能量高峰時段 (結合能量分數與該時段互動行為次數)
-            let maxIdx = 0;
-            let maxScore = -1;
-            for (let i = 0; i < 4; i++) {
-                const periodInteractions = state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i];
-                const score = state.energy[i] * 2 + periodInteractions;
-                if (score > maxScore) {
-                    maxScore = score;
-                    maxIdx = i;
-                }
-            }
-            document.getElementById('ai-peak-text').innerText = `${state.times[maxIdx]} (能量 ${state.energy[maxIdx]})`;
+            // 計算各時段總互動量與能量高峰
+            const periodInteractions = [0, 1, 2, 3].map(idx => 
+                state.periodCounts.speak[idx] + state.periodCounts.ask[idx] + 
+                state.periodCounts.help[idx] + state.periodCounts.show[idx]
+            );
 
-            // 動態結構診斷提示
+            let maxIdx = 0;
+            state.energy.forEach((v, i) => { 
+                if (v > state.energy[maxIdx] || (v === state.energy[maxIdx] && periodInteractions[i] > periodInteractions[maxIdx])) {
+                    maxIdx = i; 
+                }
+            });
+            document.getElementById('ai-peak-text').innerText = state.times[maxIdx];
+
+            // 動態結構診斷建議
             const insightBox = document.getElementById('ai-insight-box');
             let insightMsg = "";
             if (maxM === '自' && avgComp < 50) {
-                insightMsg = "💡 結構診斷：觀察到本節課以「自學」為主，但整體任務完成率偏低，議課時可探討自學任務的學習單鷹架與時間分配是否適宜。";
-            } else if (maxM === '共' && totals.help < 3) {
-                insightMsg = "💡 結構診斷：本節課安排了較多「小組共學」，但互助行為紀錄較少，可與授課教師討論如何設計分工機制以促發實質互助。";
+                insightMsg = "💡 診斷建議：本節課以「自主學習」為主，但平均任務完成率偏低，議課時可探討自學任務的鷹架設計與時間配置是否適宜。";
+            } else if (modeCounts['共'] > 0 && totals.help < 3) {
+                insightMsg = "💡 診斷建議：課堂中安排了「小組共學」，但互助行為紀錄較少，可與授課教師討論如何設計更具相依性的共學任務以促發組內互助。";
             } else if (totals.speak + totals.ask >= 12) {
-                insightMsg = "🌟 亮點診斷：全堂課學生發言與提問總數高達 " + (totals.speak + totals.ask) + " 次，顯示課堂提問與對話氛圍極為活絡！";
+                insightMsg = "🌟 課堂亮點：全堂課師生對話與提問熱絡（共 " + (totals.speak + totals.ask) + " 次），顯示教師提問與引導策略能有效激發學生思考參與。";
             } else {
-                insightMsg = "📊 結構診斷：教學節奏平穩推進，建議可進一步檢視「高層次思考」指標的分佈時段，作為議課對話切入點。";
+                insightMsg = "📊 結構觀察：教學節奏平穩，建議議課時可聚焦於「" + state.times[maxIdx] + "」能量高峰時段的教學活動設計，探究學生投入的關鍵因素。";
             }
             insightBox.innerText = insightMsg;
-
-            // 繪製雙軸/複合趨勢圖：專注能量 + 各時段互動行為總次數
-            const periodInteractionTotals = [0, 1, 2, 3].map(i => 
-                state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i]
-            );
 
             const cfg = { 
                 maintainAspectRatio: false, 
@@ -1327,6 +1363,7 @@
                 animation: false
             };
 
+            // 繪製雙軸趨勢圖（課堂能量折線 + 互動總次長條）
             const ctxE = document.getElementById('chart-energy').getContext('2d');
             if (charts.energy) charts.energy.destroy();
             charts.energy = new Chart(ctxE, {
@@ -1335,26 +1372,27 @@
                     labels: state.times,
                     datasets: [
                         { 
-                            label: '專注能量 (1-5分)',
+                            label: '課堂能量 (1-5分)',
                             data: state.energy, 
                             borderColor: '#8b5cf6', 
-                            backgroundColor: 'rgba(139, 92, 246, 0.12)', 
+                            backgroundColor: 'rgba(139, 92, 246, 0.15)', 
                             fill: true, 
                             tension: 0.35,
-                            pointRadius: 5,
+                            pointRadius: 6,
                             pointBackgroundColor: '#fff',
                             pointBorderColor: '#8b5cf6',
                             pointBorderWidth: 2.5,
                             yAxisID: 'y'
                         },
                         {
-                            label: '互動行為總次',
-                            data: periodInteractionTotals,
-                            borderColor: '#059669',
-                            backgroundColor: '#059669',
-                            borderDash: [4, 4],
-                            tension: 0.2,
-                            pointRadius: 4,
+                            label: '該時段互動總次',
+                            type: 'bar',
+                            data: periodInteractions,
+                            backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            borderRadius: 6,
+                            barThickness: 28,
                             yAxisID: 'y1'
                         }
                     ]
@@ -1363,8 +1401,8 @@
                     ...cfg, 
                     plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
                     scales: { 
-                        y: { type: 'linear', position: 'left', min: 0, max: 5, ticks: { stepSize: 1 }, title: { display: true, text: '能量', font: { size: 10 } } }, 
-                        y1: { type: 'linear', position: 'right', min: 0, suggestedMax: 10, ticks: { stepSize: 2, precision: 0 }, grid: { drawOnChartArea: false }, title: { display: true, text: '次數', font: { size: 10 } } },
+                        y: { type: 'linear', position: 'left', min: 0, max: 5, ticks: { stepSize: 1 }, title: { display: true, text: '能量分數', font: { size: 10 } } }, 
+                        y1: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { stepSize: 2, precision: 0 }, title: { display: true, text: '互動次數', font: { size: 10 } } },
                         x: { grid: { display: false } } 
                     } 
                 }
@@ -1375,7 +1413,12 @@
             if (charts.evidence) charts.evidence.destroy();
             
             const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
-            const bgColors = Object.keys(state.evidence).map(k => highLevelThinking.includes(k) ? '#f59e0b' : '#1b4332');
+            const skillIndicators = ["動作示範", "合作展演", "律動表現"];
+            const bgColors = Object.keys(state.evidence).map(k => {
+                if (highLevelThinking.includes(k)) return '#f59e0b';
+                if (skillIndicators.includes(k)) return '#0284c7';
+                return '#1b4332';
+            });
 
             charts.evidence = new Chart(ctxV, {
                 type: 'bar',
@@ -1400,14 +1443,14 @@
         }
 
         /**
-         * 生成 AI 智能議課摘要草稿
+         * AI 智能議課摘要生成
          */
         function generateAISummary() {
             const btn = document.getElementById('btn-generate-ai');
             const textArea = document.getElementById('input-ai-summary');
             const originalHTML = btn.innerHTML;
             
-            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-1 inline" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> 整合數據運算中...`;
+            btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> 整合數據中...`;
             btn.classList.add('opacity-80', 'cursor-not-allowed');
             textArea.classList.add('ai-loading', 'bg-violet-50');
             
@@ -1419,96 +1462,107 @@
 
                 const modeCounts = { '自': 0, '導': 0, '共': 0, '互': 0 };
                 state.modes.forEach(m => modeCounts[m]++);
-                let maxM = '導', maxV = -1;
-                for(let k in modeCounts) { if(modeCounts[k] > maxV) { maxV = modeCounts[k]; maxM = k; } }
-                const modeNames = { '自': '「自主學習」', '導': '「教師導學」', '共': '「小組共學」', '互': '「組間互學」' };
-
-                // 找出互動最熱絡的時段
-                let peakPeriodIdx = 0;
-                let peakPeriodSum = -1;
-                for(let i = 0; i < 4; i++) {
-                    const s = state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i];
-                    if (s > peakPeriodSum) { peakPeriodSum = s; peakPeriodIdx = i; }
-                }
+                const modeNames = { '自': '自主學習', '導': '教師導學', '共': '組內共學', '互': '組間互學' };
+                
+                const usedModes = Object.keys(modeCounts)
+                    .filter(k => modeCounts[k] > 0)
+                    .map(k => `「${modeNames[k]}」(${modeCounts[k]*25}%)`)
+                    .join('、');
 
                 let topEvidences = [];
                 let highLevelCount = 0;
+                let skillCount = 0;
                 const highLevelThinking = ["分析比較", "提出證據", "解決問題", "創意表現"];
+                const skillIndicators = ["動作示範", "合作展演", "律動表現"];
 
-                for(let key in state.evidence) {
+                for (let key in state.evidence) {
                     if (state.evidence[key] >= 2) topEvidences.push(key);
                     if (highLevelThinking.includes(key)) highLevelCount += state.evidence[key];
+                    if (skillIndicators.includes(key)) skillCount += state.evidence[key];
                 }
+
+                const customOthers = (state.evidenceOtherTexts || [])
+                    .map((txt, idx) => (state.evidenceSelection[`${idx}-其他`] && txt.trim()) ? `${state.times[idx]}「${txt.trim()}」` : '')
+                    .filter(Boolean);
 
                 const avgComp = Math.round(state.completion.reduce((a,b)=>a+b, 0)/4);
                 const avgEnergy = (state.energy.reduce((a,b)=>a+b, 0)/4).toFixed(1);
 
-                let p1 = `【課堂觀察事實綜述】\n${teach}在${cls}的「${sub}」課程中，整體以${modeNames[maxM]}為主要推進軸線，四個時段的學習專注能量平均達 ${avgEnergy} 分（滿分 5 分）。`;
-                
-                if (peakPeriodSum > 0) {
-                    p1 += `其中以「${state.times[peakPeriodIdx]}」時段的師生與同儕互動最為熱絡。`;
-                }
+                // 找出互動次數最多的時段
+                const periodTotals = [0, 1, 2, 3].map(i => 
+                    state.periodCounts.speak[i] + state.periodCounts.ask[i] + 
+                    state.periodCounts.help[i] + state.periodCounts.show[i]
+                );
+                let peakPeriodIdx = 0;
+                periodTotals.forEach((val, idx) => { if (val > periodTotals[peakPeriodIdx]) peakPeriodIdx = idx; });
 
+                let p1 = `【課堂觀察事實摘要】\n${teach}於${cls}進行「${sub}」教學時，運用了${usedModes}等教學結構，全堂課學習能量平均達 ${avgEnergy} 分（滿分 5 分），平均任務完成率為 ${avgComp}%。`;
+                
                 let strengths = [];
-                if (totals.speak >= 5) strengths.push(`學生主動發言踴躍（全堂共 ${totals.speak} 次）`);
-                if (totals.ask >= 3) strengths.push(`學生能主動提出疑問（共 ${totals.ask} 次）`);
-                if (totals.help >= 4) strengths.push(`小組內展現良好的互助協作（共 ${totals.help} 次）`);
-                if (totals.show >= 3) strengths.push(`學生具備充足的口語或作品發表機會（共 ${totals.show} 次）`);
-                if (avgComp >= 80) strengths.push(`學習任務整體完成度極高（平均達 ${avgComp}%）`);
+                if (totals.speak >= 5) strengths.push(`學生主動發言踴躍（累計 ${totals.speak} 次）`);
+                if (totals.ask >= 3) strengths.push(`學生能主動提出疑問（累計 ${totals.ask} 次）`);
+                if (totals.help >= 4) strengths.push(`同儕間展現高度互助合作（累計 ${totals.help} 次）`);
+                if (totals.show >= 3) strengths.push(`學生有充足的成果發表機會（累計 ${totals.show} 次）`);
                 
                 if (strengths.length > 0) {
-                    p1 += `\n本節課顯著的教學亮點包括：${strengths.join('、')}。`;
+                    p1 += `從量化行為觀察可見：${strengths.join('，且')}，其中以「${state.times[peakPeriodIdx]}」時段的課堂互動最為熱絡。`;
                 }
 
                 if (topEvidences.length > 0) {
                     p1 += `在學習證據方面，學生在「${topEvidences.slice(0, 3).join('、')}」等向度表現最為穩定且持續。`;
                 }
+
+                if (skillCount >= 2) {
+                    p1 += `在技能與實作表現上，觀察到 ${skillCount} 時段次的「動作示範／合作展演／律動表現」，顯示學生能將所學轉化為具體的肢體或藝術實踐。`;
+                }
+
+                if (customOthers.length > 0) {
+                    p1 += `此外，課堂中亦紀錄到其他關鍵學習表現：${customOthers.join('、')}。`;
+                }
                 
                 if (highLevelCount >= 2) {
-                    p1 += `特別值得肯定的是，課堂中觀察到 ${highLevelCount} 時段次的高層次思考行為（如分析比較、提出證據或解決問題），顯示任務設計有效引導學生進行深層認知。`;
+                    p1 += `此外，全堂課共捕捉到 ${highLevelCount} 時段次的「高層次思考」指標，顯示教學提問與任務設計能有效引導學生進行深層認知。`;
                 }
 
-                let p2 = `\n\n【議課專業對話探詢建議】\n`;
-                if (maxM === '自' && avgComp < 60) {
-                    p2 += `1. 觀察到自主學習階段的任務完成率仍有提升空間，建議可與教師探討：如何調整學習單鷹架提示，或分段檢核學生自學進度？\n`;
-                } else if (maxM === '共' && totals.help < 3) {
-                    p2 += `1. 本節課安排了共學時段，但互助行為計數較少。建議可探討：如何透過角色分工或互評機制，進一步激發組員間的實質對話？\n`;
+                let p2 = `【專業對話與探詢建議】\n`;
+                if (modeCounts['自'] >= 2 && avgComp < 60) {
+                    p2 += `1. 觀察到自主學習階段的任務完成率仍有提升空間，建議可探討：如何調整學習鷹架或分段檢核點，協助不同程度的學生順利完成任務？\n`;
+                } else if (modeCounts['共'] >= 1 && totals.help < 3) {
+                    p2 += `1. 課堂中有安排小組共學，但互助行為紀錄較少，建議可探討：如何設計具「正向互賴」的小組分工機制，促發組員間更實質的討論與協助？\n`;
                 } else if (totals.speak <= 3) {
-                    p2 += `1. 建議可探討：若在關鍵提問後適度延長「待答時間 (Wait Time)」，或先讓同儕兩兩配對討論再全班發表，是否能提升學生的開口率？\n`;
+                    p2 += `1. 建議可探討：在關鍵概念提問後，若適度延長「待答時間 (Wait Time)」或先進行兩兩討論，是否能激發更多學生開口表達想法？\n`;
                 } else {
-                    p2 += `1. 邀請授課教師分享：在設計本節課的教學活動時，哪一個環節最符合原本的預期？學生表現哪裡最讓您驚豔？\n`;
+                    p2 += `1. 課堂互動與學生投入度表現亮眼，建議可邀請授課教師分享：在「${state.times[peakPeriodIdx]}」時段是如何設計學習任務與引導語，成功點燃學生的學習熱情？\n`;
                 }
-                p2 += `2. 針對後續單元推進，今日觀察到的學生學習表現（例如能量變化或任務完成度）提供了哪些調整教學節奏的線索？`;
-                
-                if (state.texts.dictHighlight && state.texts.dictHighlight.trim() !== '') {
-                    p2 += `\n\n【現場語音速記亮點摘錄】\n${state.texts.dictHighlight.trim()}`;
+                p2 += `2. 針對本節課設定的學習目標，教師認為哪些學生的學習證據最符合預期？若再次教授此單元，會想保留或微調哪個環節？`;
+
+                if (state.texts.dictHighlight && state.texts.dictHighlight.trim()) {
+                    p2 += `\n\n📌 現場亮點速記參考：\n${state.texts.dictHighlight.trim()}`;
                 }
 
-                const finalSummary = `${p1}${p2}`;
+                const finalSummary = `${p1}\n\n${p2}`;
                 
                 textArea.value = finalSummary;
                 state.texts.aiSummary = finalSummary;
-                saveData(true);
+                saveData();
                 autoResize(textArea);
+                showToast("AI 議課摘要草稿已生成！");
 
                 btn.innerHTML = originalHTML;
                 btn.classList.remove('opacity-80', 'cursor-not-allowed');
                 textArea.classList.remove('ai-loading', 'bg-violet-50');
-                showToast("已依據最新觀課數據生成議課摘要！", "success");
                 
             }, 600);
         }
 
         /**
-         * 圖片壓縮並轉為 Base64 持久化儲存
+         * 照片上傳、Canvas 自動壓縮與持久化儲存
          */
-        function compressImageToBase64(file, maxWidth = 800, quality = 0.72) {
+        function compressImage(file, maxWidth = 900, quality = 0.72) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = event => {
+                reader.onload = (e) => {
                     const img = new Image();
-                    img.src = event.target.result;
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
                         let width = img.width;
@@ -1523,43 +1577,51 @@
                         ctx.drawImage(img, 0, 0, width, height);
                         resolve(canvas.toDataURL('image/jpeg', quality));
                     };
-                    img.onerror = err => reject(err);
+                    img.onerror = reject;
+                    img.src = e.target.result;
                 };
-                reader.onerror = err => reject(err);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
             });
         }
 
         async function handlePhotoUpload(input) {
-            if (input.files && input.files.length > 0) {
-                showToast("正在壓縮並處理照片...", "info");
-                for (const file of Array.from(input.files)) {
-                    try {
-                        const compressedDataUrl = await compressImageToBase64(file);
-                        state.photos.push({ 
-                            id: Date.now() + Math.random(), 
-                            dataUrl: compressedDataUrl, 
-                            caption: '' 
-                        });
-                    } catch (e) {
-                        console.error("Image compress failed", e);
-                    }
+            if (!input.files || input.files.length === 0) return;
+            const files = Array.from(input.files);
+            showToast(`正在處理 ${files.length} 張照片...`, "info");
+
+            for (const file of files) {
+                try {
+                    const compressedDataUrl = await compressImage(file);
+                    state.photos.push({ 
+                        id: Date.now() + Math.random(), 
+                        url: compressedDataUrl, 
+                        caption: '' 
+                    });
+                } catch (err) {
+                    console.error("Image compression failed", err);
                 }
-                renderGallery();
-                saveData(true);
-                showToast("現場照片證據已成功儲存", "success");
             }
+            renderGallery();
+            saveData(true);
+            showToast(`已成功加入 ${files.length} 張照片證據！`);
             input.value = ''; 
         }
 
         function removePhoto(idToRemove) {
-            state.photos = state.photos.filter(p => p.id !== idToRemove);
-            renderGallery();
-            saveData(true);
+            const index = state.photos.findIndex(p => p.id === idToRemove);
+            if (index > -1) {
+                state.photos.splice(index, 1);
+                renderGallery();
+                saveData(true);
+                showToast("已移除該張照片", "info");
+            }
         }
 
         function renderGallery() {
             const gallery = document.getElementById('photo-gallery');
             const empty = document.getElementById('photo-empty');
+            if (!gallery || !empty) return;
             
             gallery.querySelectorAll('.photo-card').forEach(c => c.remove());
             
@@ -1567,11 +1629,11 @@
                 empty.style.display = 'none';
                 state.photos.forEach((p, idx) => {
                     const div = document.createElement('div');
-                    div.className = "photo-card p-3.5 group flex flex-col gap-3";
+                    div.className = "photo-card p-3.5 group flex flex-col gap-3 shadow-xs";
                     div.innerHTML = `
-                        <div class="delete-btn opacity-90 md:opacity-0 group-hover:opacity-100 no-print" onclick="removePhoto(${p.id})" title="刪除照片">×</div>
-                        <img src="${p.dataUrl}" class="photo-preview shadow-xs bg-slate-100" alt="觀課現場證據">
-                        <textarea oninput="state.photos[${idx}].caption=this.value; autoResize(this); saveData()" class="w-full text-xs md:text-sm p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none transition-all placeholder:text-slate-400 bg-slate-50/50 focus:bg-white" placeholder="輸入此張照片的學習證據觀察描述...">${p.caption || ''}</textarea>
+                        <div class="delete-btn opacity-80 md:opacity-0 group-hover:opacity-100 no-print" onclick="removePhoto(${p.id})" title="刪除照片">×</div>
+                        <img src="${p.url}" class="photo-preview shadow-sm bg-slate-100" alt="觀課現場證據">
+                        <textarea oninput="state.photos[${idx}].caption=this.value; autoResize(this); saveData()" class="w-full text-xs md:text-sm p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#1b4332]/20 focus:border-[#1b4332] outline-none transition-all placeholder:text-slate-400" placeholder="輸入此張照片的學習證據說明...">${p.caption || ''}</textarea>
                     `;
                     gallery.appendChild(div);
                 });
@@ -1600,7 +1662,6 @@
                     prePrintActiveTabBtn = document.querySelector('.nav-active');
                 }
                 
-                // 展開所有區塊
                 document.querySelectorAll('.section-card').forEach(s => {
                     s.style.display = 'block';
                     s.style.opacity = '1';
@@ -1608,7 +1669,6 @@
                 });
                 initTextareas();
                 
-                // 隱藏無需列印的互動控制項
                 const noPrintElements = document.querySelectorAll('.no-print');
                 const originalDisplays = [];
                 noPrintElements.forEach((el, index) => {
@@ -1625,16 +1685,14 @@
                 await new Promise(r => setTimeout(r, 600));
                 window.scrollTo(0, 0);
 
-                const fileName = `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}-觀課報告.pdf`;
-
                 const opt = {
                     margin:       [10, 10, 10, 10],
-                    filename:     fileName,
+                    filename:     `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}觀課報告.pdf`,
                     image:        { type: 'jpeg', quality: 0.98 },
                     html2canvas:  { 
                         scale: 2, 
                         useCORS: true, 
-                        windowWidth: 1200, 
+                        windowWidth: 1180, 
                         x: 0, 
                         y: 0, 
                         scrollX: 0, 
@@ -1652,16 +1710,17 @@
                 noPrintElements.forEach((el, index) => {
                     el.style.display = originalDisplays[index];
                 });
-
-                showToast("PDF 報告已成功產生並下載！", "success");
+                showToast("PDF 觀課報告已成功匯出！");
 
             } catch (error) {
                 console.error("PDF 產生時發生錯誤:", error);
-                showToast("PDF 匯出發生異常，建議改用瀏覽器列印 (Ctrl+P) 另存 PDF", "error");
+                document.body.classList.remove('pdf-mode');
+                document.documentElement.style.overflow = '';
+                showToast("PDF 匯出失敗，建議使用瀏覽器列印功能另存為 PDF", "error");
             } finally {
                 if (prePrintActiveTabBtn) {
-                    const activeTabId = prePrintActiveTabBtn.getAttribute('onclick').match(/'([^']+)'/)[1];
-                    showTab(activeTabId, prePrintActiveTabBtn, true);
+                    const match = prePrintActiveTabBtn.getAttribute('onclick').match(/'([^']+)'/);
+                    if (match) showTab(match[1], prePrintActiveTabBtn, true);
                     prePrintActiveTabBtn = null; 
                 }
                 btn.innerHTML = originalText;
@@ -1670,7 +1729,7 @@
         }
 
         /**
-         * 匯出 CSV 試算表功能 (包含分時段行為明細)
+         * 匯出 CSV 試算表功能（含分時段詳細數據與技能/其他學習證據）
          */
         function exportCSV() {
             saveData(true);
@@ -1678,33 +1737,35 @@
             
             const headers = [
                 "觀課代碼", "授課教師", "觀課教師", "觀課班級", "觀課科目", "觀課日期",
-                "總發言次數", "總提問次數", "總互助次數", "總發表次數",
-                "0-10分模式", "10-20分模式", "20-30分模式", "30-40分模式",
+                "總發言", "總提問", "總互助", "總發表",
+                "0-10分互動(發/提/互/表)", "10-20分互動(發/提/互/表)", "20-30分互動(發/提/互/表)", "30-40分互動(發/提/互/表)",
                 "0-10分能量", "10-20分能量", "20-30分能量", "30-40分能量",
                 "0-10分完成率", "10-20分完成率", "20-30分完成率", "30-40分完成率",
-                "0-10分互動總次", "10-20分互動總次", "20-30分互動總次", "30-40分互動總次",
-                "AI議課摘要"
+                "其他學習證據補充", "AI議課摘要"
             ];
 
-            const periodSums = [0, 1, 2, 3].map(i => 
-                state.periodCounts.speak[i] + state.periodCounts.ask[i] + state.periodCounts.help[i] + state.periodCounts.show[i]
-            );
-
-            const escapeCSV = (str) => `"${String(str || '').replace(/"/g, '""').replace(/\n/g, '\r\n')}"`;
+            const periodStr = (idx) => `${state.periodCounts.speak[idx]}/${state.periodCounts.ask[idx]}/${state.periodCounts.help[idx]}/${state.periodCounts.show[idx]}`;
+            const otherNotes = (state.evidenceOtherTexts || [])
+                .map((txt, idx) => (state.evidenceSelection[`${idx}-其他`] && txt.trim()) ? `${state.times[idx]}:${txt.trim()}` : '')
+                .filter(Boolean)
+                .join('；');
 
             const row = [
-                escapeCSV(state.obsCode),
-                escapeCSV(state.texts.teachName),
-                escapeCSV(state.texts.obsName),
-                escapeCSV(state.texts.className),
-                escapeCSV(state.texts.subject),
-                escapeCSV(state.texts.date),
-                totals.speak, totals.ask, totals.help, totals.show,
-                escapeCSV(state.modes[0] + '學'), escapeCSV(state.modes[1] + '學'), escapeCSV(state.modes[2] + '學'), escapeCSV(state.modes[3] + '學'),
+                state.obsCode || '',
+                state.texts.teachName || '',
+                state.texts.obsName || '',
+                state.texts.className || '',
+                state.texts.subject || '',
+                state.texts.date || '',
+                totals.speak,
+                totals.ask,
+                totals.help,
+                totals.show,
+                periodStr(0), periodStr(1), periodStr(2), periodStr(3),
                 state.energy[0], state.energy[1], state.energy[2], state.energy[3],
                 `${state.completion[0]}%`, `${state.completion[1]}%`, `${state.completion[2]}%`, `${state.completion[3]}%`,
-                periodSums[0], periodSums[1], periodSums[2], periodSums[3],
-                escapeCSV(state.texts.aiSummary)
+                `"${otherNotes.replace(/"/g, '""')}"`,
+                `"${(state.texts.aiSummary || '').replace(/"/g, '""').replace(/\n/g, '\r\n')}"`
             ];
 
             const csvContent = "\uFEFF" + headers.join(',') + '\n' + row.join(',');
@@ -1713,13 +1774,13 @@
             const link = document.createElement("a");
             
             link.setAttribute("href", url);
-            link.setAttribute("download", `${state.obsCode || '觀課紀錄'}-${state.texts.teachName || '教師'}-數據統計.csv`);
+            link.setAttribute("download", `${state.obsCode || '觀課紀錄'}-數據統計.csv`);
             link.style.visibility = 'hidden';
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
             URL.revokeObjectURL(url);
-            showToast("CSV 數據報表已匯出！", "success");
+            showToast("CSV 數據試算表已下載！");
         }
 
         window.onload = initApp;
