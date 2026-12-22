@@ -209,14 +209,14 @@ Check your Browserslist config to be sure that your targets are set up correctly
         .option-chip input[type="checkbox"] { accent-color: var(--primary-green); width: 1.15rem; height: 1.15rem; cursor: pointer; }
         
         .ai-badge { 
-            background: linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%); 
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%); 
             color: white; 
             padding: 2px 8px; 
             border-radius: 999px; 
             font-size: 10px; 
             font-weight: bold; 
             letter-spacing: 0.05em; 
-            box-shadow: 0 2px 5px rgba(139, 92, 246, 0.3); 
+            box-shadow: 0 2px 5px rgba(217, 119, 6, 0.3); 
         }
         .ai-loading { animation: pulse-ai 1.5s infinite ease-in-out; }
         
@@ -259,6 +259,25 @@ Check your Browserslist config to be sure that your targets are set up correctly
         body.pdf-mode .ev-chk:not(:checked) { display: none; }
         body.pdf-mode label:has(.ev-chk:not(:checked)) { opacity: 0.35; background: transparent !important; border-color: transparent !important; }
 
+
+        /* ===== PDF 壓縮（僅匯出/列印時套用）：收間距、去空框、圖表略縮 ===== */
+        body.pdf-mode main { padding-bottom: 0 !important; }
+        body.pdf-mode header > div { padding: 14px 18px !important; margin-bottom: 4px !important; }
+        body.pdf-mode .section-card { padding: 16px 18px !important; margin-bottom: 14px !important; }
+        body.pdf-mode .section-card .mb-8 { margin-bottom: 14px !important; }
+        body.pdf-mode .section-card .mb-10 { margin-bottom: 16px !important; }
+        body.pdf-mode .section-card .space-y-8 > :not([hidden]) ~ :not([hidden]) { margin-top: 16px !important; }
+        body.pdf-mode #photo-empty { display: none !important; }
+        body.pdf-mode .chart-container { height: 235px !important; }
+        body.pdf-mode .mt-16 { margin-top: 18px !important; padding-top: 16px !important; }
+        body.pdf-mode .space-y-12 > :not([hidden]) ~ :not([hidden]) { margin-top: 12px !important; }
+        @media print {
+            #photo-empty { display: none !important; }
+            main { padding-bottom: 0 !important; }
+            .chart-container { height: 235px !important; }
+            .mt-16 { margin-top: 18px !important; padding-top: 16px !important; }
+            .space-y-12 > :not([hidden]) ~ :not([hidden]) { margin-top: 12px !important; }
+        }
         @media print {
             @page { size: A4; margin: 12mm; }
             body { background: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -607,57 +626,57 @@ Check your Browserslist config to be sure that your targets are set up correctly
             </div>
 
             <!-- 教學結構定位卡片 -->
-            <div class="bg-gradient-to-br from-violet-50 to-fuchsia-50 border border-violet-100 p-6 md:p-8 rounded-3xl mb-10 shadow-inner relative overflow-hidden">
+            <div class="bg-gradient-to-br from-emerald-50 to-amber-50 border border-emerald-100 p-6 md:p-8 rounded-3xl mb-10 shadow-inner relative overflow-hidden">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
                     <div>
-                        <p class="text-sm font-bold text-violet-900 mb-4 flex items-center gap-2">
+                        <p class="text-sm font-bold text-emerald-900 mb-4 flex items-center gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg> 
                             四學教學結構分佈（佔比）
                         </p>
                         <div class="grid grid-cols-2 gap-3">
-                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-emerald-100 shadow-sm">
                                 <div class="flex items-center gap-2.5">
-                                    <input type="checkbox" id="ai-mode-self" disabled class="w-4 h-4 accent-violet-600">
+                                    <input type="checkbox" id="ai-mode-self" disabled class="w-4 h-4 accent-emerald-700">
                                     <label class="text-xs font-bold text-slate-700">自學模式</label>
                                 </div>
-                                <span id="mode-pct-self" class="text-xs font-black text-violet-700">0%</span>
+                                <span id="mode-pct-self" class="text-xs font-black text-emerald-800">0%</span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-emerald-100 shadow-sm">
                                 <div class="flex items-center gap-2.5">
-                                    <input type="checkbox" id="ai-mode-guide" disabled class="w-4 h-4 accent-violet-600">
+                                    <input type="checkbox" id="ai-mode-guide" disabled class="w-4 h-4 accent-emerald-700">
                                     <label class="text-xs font-bold text-slate-700">導學模式</label>
                                 </div>
-                                <span id="mode-pct-guide" class="text-xs font-black text-violet-700">0%</span>
+                                <span id="mode-pct-guide" class="text-xs font-black text-emerald-800">0%</span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-emerald-100 shadow-sm">
                                 <div class="flex items-center gap-2.5">
-                                    <input type="checkbox" id="ai-mode-co" disabled class="w-4 h-4 accent-violet-600">
+                                    <input type="checkbox" id="ai-mode-co" disabled class="w-4 h-4 accent-emerald-700">
                                     <label class="text-xs font-bold text-slate-700">共學模式</label>
                                 </div>
-                                <span id="mode-pct-co" class="text-xs font-black text-violet-700">0%</span>
+                                <span id="mode-pct-co" class="text-xs font-black text-emerald-800">0%</span>
                             </div>
-                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-violet-100 shadow-sm">
+                            <div class="flex items-center justify-between bg-white/90 backdrop-blur p-3.5 rounded-xl border border-emerald-100 shadow-sm">
                                 <div class="flex items-center gap-2.5">
-                                    <input type="checkbox" id="ai-mode-inter" disabled class="w-4 h-4 accent-violet-600">
+                                    <input type="checkbox" id="ai-mode-inter" disabled class="w-4 h-4 accent-emerald-700">
                                     <label class="text-xs font-bold text-slate-700">互學模式</label>
                                 </div>
-                                <span id="mode-pct-inter" class="text-xs font-black text-violet-700">0%</span>
+                                <span id="mode-pct-inter" class="text-xs font-black text-emerald-800">0%</span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="flex flex-col justify-center bg-white/80 backdrop-blur p-6 rounded-2xl border border-violet-100 shadow-sm">
+                    <div class="flex flex-col justify-center bg-white/80 backdrop-blur p-6 rounded-2xl border border-emerald-100 shadow-sm">
                         <div class="grid grid-cols-2 gap-4 mb-4">
                             <div>
-                                <p class="text-[10px] text-violet-500 font-bold uppercase tracking-wider mb-1">主要教學模式</p>
+                                <p class="text-[10px] text-emerald-500 font-bold uppercase tracking-wider mb-1">主要教學模式</p>
                                 <p id="ai-primary-text" class="text-xl font-black text-slate-800">運算中...</p>
                             </div>
                             <div>
-                                <p class="text-[10px] text-violet-500 font-bold uppercase tracking-wider mb-1">互動能量高峰時段</p>
+                                <p class="text-[10px] text-emerald-500 font-bold uppercase tracking-wider mb-1">互動能量高峰時段</p>
                                 <p id="ai-peak-text" class="text-xl font-black text-slate-800">運算中...</p>
                             </div>
                         </div>
-                        <div id="ai-insight-box" class="text-xs text-violet-900 bg-violet-100/90 p-3.5 rounded-xl border border-violet-200 font-medium leading-relaxed">
+                        <div id="ai-insight-box" class="text-xs text-emerald-900 bg-emerald-100/90 p-3.5 rounded-xl border border-emerald-200 font-medium leading-relaxed">
                             <!-- JS 動態填入診斷建議 -->
                         </div>
                     </div>
@@ -718,19 +737,19 @@ Check your Browserslist config to be sure that your targets are set up correctly
             <div class="space-y-8">
                 
                 <!-- AI 議課摘要區塊 -->
-                <div class="bg-violet-50/50 p-6 md:p-8 rounded-3xl border border-violet-100 shadow-sm relative group transition-colors">
+                <div class="bg-emerald-50/50 p-6 md:p-8 rounded-3xl border border-emerald-100 shadow-sm relative group transition-colors">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-5 gap-4">
-                        <h3 class="font-bold text-violet-900 flex items-center gap-2 text-lg">
+                        <h3 class="font-bold text-emerald-900 flex items-center gap-2 text-lg">
                             <span>🤖 AI 智能議課摘要草稿</span>
                             <span class="ai-badge no-print ml-1">Auto-Synthesis</span>
                         </h3>
-                        <button id="btn-generate-ai" onclick="generateAISummary()" class="px-5 py-2.5 bg-violet-600 text-white text-sm font-bold rounded-xl hover:bg-violet-700 hover:shadow-md transition-all no-print flex items-center gap-2">
+                        <button id="btn-generate-ai" onclick="generateAISummary()" class="px-5 py-2.5 bg-emerald-700 text-white text-sm font-bold rounded-xl hover:bg-emerald-800 hover:shadow-md transition-all no-print flex items-center gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
                             依據數據生成 / 更新摘要
                         </button>
                     </div>
-                    <textarea id="input-ai-summary" oninput="autoResize(this); saveData()" class="w-full border border-violet-200 rounded-2xl p-5 text-sm md:text-base min-h-[160px] bg-white focus:ring-4 focus:ring-violet-500/20 outline-none leading-relaxed text-slate-700 transition-all placeholder:text-violet-300" placeholder="點擊右上角「依據數據生成 / 更新摘要」按鈕，系統將整合四學模式佔比、分時段互動數據、高層次思考頻次與語音速記，自動編寫議課對話初稿..."></textarea>
-                    <p class="text-[11px] text-violet-600 mt-3 no-print font-medium bg-violet-100/60 inline-block px-3 py-1 rounded-lg">💡 提示：系統會自動整合您的量化紀錄與質性速記，您可直接在框內微調潤飾。</p>
+                    <textarea id="input-ai-summary" oninput="autoResize(this); saveData()" class="w-full border border-emerald-200 rounded-2xl p-5 text-sm md:text-base min-h-[160px] bg-white focus:ring-4 focus:ring-emerald-500/20 outline-none leading-relaxed text-slate-700 transition-all placeholder:text-emerald-300" placeholder="點擊右上角「依據數據生成 / 更新摘要」按鈕，系統將整合四學模式佔比、分時段互動數據、高層次思考頻次與語音速記，自動編寫議課對話初稿..."></textarea>
+                    <p class="text-[11px] text-emerald-700 mt-3 no-print font-medium bg-emerald-100/60 inline-block px-3 py-1 rounded-lg">💡 提示：系統會自動整合您的量化紀錄與質性速記，您可直接在框內微調潤飾。</p>
                 </div>
 
                 <!-- 肯定學習事實 -->
@@ -1562,13 +1581,13 @@ Check your Browserslist config to be sure that your targets are set up correctly
                         { 
                             label: '課堂能量 (1-5分)',
                             data: state.energy, 
-                            borderColor: '#8b5cf6', 
-                            backgroundColor: 'rgba(139, 92, 246, 0.15)', 
+                            borderColor: '#d97706', 
+                            backgroundColor: 'rgba(217, 119, 6, 0.15)', 
                             fill: true, 
                             tension: 0.35,
                             pointRadius: 6,
                             pointBackgroundColor: '#fff',
-                            pointBorderColor: '#8b5cf6',
+                            pointBorderColor: '#d97706',
                             pointBorderWidth: 2.5,
                             yAxisID: 'y'
                         },
@@ -1640,7 +1659,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
             
             btn.innerHTML = `<svg class="animate-spin w-4 h-4 mr-1" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> 整合數據中...`;
             btn.classList.add('opacity-80', 'cursor-not-allowed');
-            textArea.classList.add('ai-loading', 'bg-violet-50');
+            textArea.classList.add('ai-loading', 'bg-emerald-50');
             
             setTimeout(() => {
                 const teach = state.texts.teachName || '授課教師';
@@ -1738,7 +1757,7 @@ Check your Browserslist config to be sure that your targets are set up correctly
 
                 btn.innerHTML = originalHTML;
                 btn.classList.remove('opacity-80', 'cursor-not-allowed');
-                textArea.classList.remove('ai-loading', 'bg-violet-50');
+                textArea.classList.remove('ai-loading', 'bg-emerald-50');
                 
             }, 600);
         }
